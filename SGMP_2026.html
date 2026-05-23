@@ -1,0 +1,3240 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SGMP 2026 — Hospital HHA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --border:#2a3441;
+  --ink:#e6edf3; --ink-dim:#8b96a5; --ink-faint:#5a6675;
+  --accent:#4cc9c0; --accent-2:#f0a500;
+  --danger:#e5484d; --ok:#3fb950; --warn:#d29922; --info:#58a6ff;
+  --code-x:#f0a500; --code-r:#58a6ff; --code-ra:#bc8cff; --code-pm:#3fb950;
+  --code-fs:#e5484d; --code-baja:#7d8590; --code-nu:#d29922;
+  --sans:'Inter',system-ui,-apple-system,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SF Mono',Consolas,monospace;
+  --fs-xs:10px; --fs-sm:11px; --fs-base:13px; --fs-md:14px; --fs-lg:20px; --fs-xl:32px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+  --radius-sm:4px; --radius:6px; --radius-lg:10px;
+  --t-fast:120ms; --t-med:200ms;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:var(--fs-base);line-height:1.4}
+body{display:flex;flex-direction:column;overflow:hidden}
+button{font-family:inherit;font-size:inherit;color:inherit;background:transparent;border:1px solid var(--border);border-radius:var(--radius);padding:6px 12px;cursor:pointer;transition:all var(--t-fast);user-select:none}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button:disabled{opacity:.5;cursor:not-allowed;pointer-events:none}
+button.primary{background:var(--accent);color:#0a0d12;border-color:var(--accent);font-weight:500}
+button.primary:hover{background:#3aaba2;border-color:#3aaba2;color:#0a0d12}
+button.danger{color:var(--danger);border-color:var(--danger)}
+button.danger:hover{background:rgba(229,72,77,.1)}
+button.secondary{color:var(--ink-dim)}
+input,select,textarea{font-family:inherit;font-size:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:6px 10px;transition:border-color var(--t-fast)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{resize:vertical;min-height:60px;font-family:var(--sans)}
+label{font-size:var(--fs-sm);color:var(--ink-dim)}
+.mono{font-family:var(--mono)}
+
+/* Header */
+.app-header{display:flex;align-items:center;justify-content:space-between;padding:10px var(--sp-5);background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:28px;height:28px;border-radius:var(--radius);background:linear-gradient(135deg,var(--accent),#2d8b85);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;color:#0a0d12}
+.brand h1{font-size:var(--fs-md);font-weight:600;letter-spacing:.2px}
+.brand h1 span{color:var(--ink-dim);font-weight:400;margin-left:4px}
+.brand .subtitle{font-size:var(--fs-sm);color:var(--ink-dim);margin-top:1px}
+.nav-tabs{display:flex;gap:2px}
+.nav-tabs button{border:none;padding:8px 14px;color:var(--ink-dim);position:relative;border-radius:0;font-size:var(--fs-base)}
+.nav-tabs button:hover{color:var(--ink);background:transparent}
+.nav-tabs button.active{color:var(--accent)}
+.nav-tabs button.active::after{content:'';position:absolute;left:14px;right:14px;bottom:2px;height:2px;background:var(--accent);border-radius:1px}
+
+/* Toolbar */
+.toolbar{display:flex;align-items:center;gap:var(--sp-2);padding:8px var(--sp-5);background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;font-size:var(--fs-sm)}
+.toolbar button,.toolbar .file-btn{padding:5px 11px;font-size:var(--fs-sm)}
+.file-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:var(--radius);padding:5px 11px;cursor:pointer;transition:all var(--t-fast)}
+.file-btn:hover{border-color:var(--accent);color:var(--accent)}
+.toolbar .sep{width:1px;height:18px;background:var(--border);margin:0 4px}
+.toolbar .status-info{font-family:var(--mono);font-size:var(--fs-sm);color:var(--ink-dim);margin-left:auto}
+#autosave-indicator{font-size:14px;line-height:1}
+.autosave-ok{color:var(--ok)}
+.autosave-error{color:var(--danger)}
+.sync-indicator{font-family:var(--mono);font-size:var(--fs-sm);padding:4px 10px;border-radius:var(--radius-sm)}
+.sync-never{color:var(--danger)}
+.sync-ok{color:var(--ok)}
+.sync-neutral{color:var(--ink-dim)}
+.sync-warn{color:var(--warn)}
+.sync-loading{color:var(--accent)}
+
+/* Main / Views */
+main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.view{display:none;flex-direction:column;height:100%;overflow:hidden}
+.view.active{display:flex}
+.view-header{padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;flex-shrink:0}
+.view-header h2{font-size:var(--fs-md);font-weight:600}
+.view-header .filters{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;margin-left:auto}
+.view-header input[type=text],.view-header select{padding:5px 10px;font-size:var(--fs-sm);min-width:120px}
+.view-body{flex:1;overflow:auto;padding:var(--sp-4) var(--sp-5)}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+thead th{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--border);padding:6px 8px;text-align:left;font-weight:500;font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.4px;color:var(--ink-dim);z-index:10;white-space:nowrap}
+thead th.th-with-filter{padding-bottom:24px;position:relative}
+tbody td{padding:5px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:hover{background:rgba(76,201,192,.04)}
+.family-row td{background:var(--panel2);color:var(--accent);font-weight:600;font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.6px;padding:6px 10px}
+.slot-row{background:rgba(76,201,192,.04)}
+.slot-row td.dim{color:var(--ink-faint)}
+.slot-badge{display:inline-block;background:rgba(76,201,192,.18);color:var(--accent);padding:1px 6px;border-radius:var(--radius-sm);font-size:9px;font-weight:600;margin-left:5px;letter-spacing:.4px}
+.cell-month{cursor:pointer;text-align:center;font-family:var(--mono);min-width:36px;font-weight:500}
+.cell-month:hover{outline:1px solid var(--accent);outline-offset:-1px}
+.cell-month.code-x{color:var(--code-x)}
+.cell-month.code-r{color:var(--code-r)}
+.cell-month.code-ra{color:var(--code-ra)}
+.cell-month.code-pm{color:var(--code-pm)}
+.cell-r{cursor:pointer;text-align:center;font-family:var(--mono);min-width:36px;font-weight:500}
+.cell-r:hover{outline:1px solid var(--accent);outline-offset:-1px}
+.cell-r.r-si{background:rgba(63,185,80,.15);color:var(--ok)}
+.cell-r.r-causal{background:rgba(229,72,77,.10);color:var(--danger)}
+.cell-r.r-fs{background:rgba(229,72,77,.22);color:var(--danger);font-weight:600}
+.cell-r.r-baja{background:rgba(125,133,144,.20);color:var(--code-baja)}
+.cell-r.r-nu{background:rgba(210,153,34,.18);color:var(--warn)}
+.estado-cell{display:inline-block;padding:2px 8px;border-radius:99px;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:500;cursor:pointer}
+.estado-Operativo{background:rgba(63,185,80,.15);color:var(--ok)}
+.estado-Nooperativo{background:rgba(229,72,77,.15);color:var(--danger)}
+.estado-Enserviciotecnico{background:rgba(88,166,255,.15);color:var(--info)}
+.estado-Enprestamo{background:rgba(188,140,255,.15);color:var(--code-ra)}
+.estado-Fueradeservicio{background:rgba(229,72,77,.25);color:var(--danger);font-weight:600}
+.estado-Baja{background:rgba(125,133,144,.20);color:var(--code-baja)}
+.override-dot{color:var(--accent-2);margin-left:4px;font-size:10px}
+
+/* Excel-style filters */
+.th-quick-filter{position:absolute;bottom:2px;left:4px;right:24px;padding:2px 4px;font-size:10px;height:18px;background:var(--bg);border:1px solid var(--border);border-radius:3px}
+.th-filter-btn{position:absolute;bottom:2px;right:4px;width:18px;height:18px;padding:0;border:1px solid var(--border);background:var(--bg);border-radius:3px;font-size:9px;display:flex;align-items:center;justify-content:center}
+.th-filter-btn.active{color:var(--accent);border-color:var(--accent)}
+.excel-popover{position:fixed;z-index:1000;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,.6);padding:var(--sp-2);min-width:200px;max-width:280px}
+.excel-popover hr{border:none;border-top:1px solid var(--border);margin:var(--sp-2) 0}
+.pop-order{display:flex;gap:4px}
+.pop-order button{flex:1;padding:4px 8px;font-size:var(--fs-sm)}
+.pop-search{width:100%;padding:4px 8px;font-size:var(--fs-sm);margin-bottom:4px}
+.pop-quick{display:flex;gap:4px;margin-bottom:4px}
+.pop-quick button{flex:1;padding:3px 6px;font-size:10px}
+.pop-list{max-height:240px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px}
+.pop-item{display:flex;align-items:center;gap:6px;padding:2px 4px;font-size:var(--fs-sm);cursor:pointer;border-radius:3px}
+.pop-item:hover{background:var(--panel2)}
+.pop-item input{margin:0}
+.pop-footer{display:flex;gap:6px;justify-content:flex-end;margin-top:var(--sp-2)}
+.pop-footer button{padding:4px 12px;font-size:var(--fs-sm)}
+
+/* KPI Cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:var(--sp-3);margin-bottom:var(--sp-5)}
+.kpi-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px;cursor:pointer;transition:all var(--t-fast)}
+.kpi-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.kpi-card .kpi-label{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.5px;color:var(--ink-dim);margin-bottom:6px;font-weight:500}
+.kpi-card .kpi-value{font-family:var(--mono);font-size:var(--fs-xl);font-weight:600;line-height:1}
+.kpi-card .kpi-sub{font-size:var(--fs-sm);color:var(--ink-dim);margin-top:4px}
+.kpi-card.ok .kpi-value{color:var(--ok)}
+.kpi-card.warn .kpi-value{color:var(--warn)}
+.kpi-card.danger .kpi-value{color:var(--danger)}
+.kpi-card.info .kpi-value{color:var(--info)}
+.sanity-check{font-size:var(--fs-sm);color:var(--ink-dim);margin-bottom:var(--sp-5);font-family:var(--mono)}
+.sanity-check.ok{color:var(--ok)}
+.sanity-check.fail{color:var(--danger)}
+
+/* Dashboard family breakdown */
+.fam-table{margin-top:var(--sp-3);background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.fam-table table{font-size:var(--fs-sm)}
+.fam-table td{cursor:pointer}
+.fam-table tr:last-child td{font-weight:600;background:var(--panel2)}
+
+/* Preset banner */
+.preset-banner{display:flex;align-items:center;gap:var(--sp-3);background:rgba(76,201,192,.10);border:1px solid var(--accent);border-radius:var(--radius);padding:8px 14px;margin-bottom:var(--sp-3);font-size:var(--fs-sm)}
+.preset-banner button{margin-left:auto;padding:3px 10px;font-size:var(--fs-sm)}
+
+/* Modals */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:500;padding:var(--sp-4)}
+.modal-bg.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 20px 60px rgba(0,0,0,.5);width:100%;max-width:540px;max-height:90vh;display:flex;flex-direction:column}
+.modal.lg{max-width:780px}
+.modal.xl{max-width:960px}
+.modal-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:var(--fs-md);font-weight:600}
+.modal-header .modal-sub{font-size:var(--fs-sm);color:var(--ink-dim);font-family:var(--mono);margin-top:2px}
+.modal-close{border:none;font-size:18px;padding:2px 8px;color:var(--ink-dim)}
+.modal-close:hover{color:var(--danger);border:none}
+.modal-body{padding:18px;overflow-y:auto;flex:1}
+.modal-body .field{margin-bottom:var(--sp-3)}
+.modal-body .field label{display:block;font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.4px;color:var(--ink-dim);margin-bottom:4px;font-weight:500}
+.modal-body .field input,.modal-body .field select,.modal-body .field textarea{width:100%}
+.modal-body .row{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.modal-body .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--sp-3)}
+.modal-footer{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:var(--sp-2);justify-content:flex-end;align-items:center}
+.modal-footer button.left{margin-right:auto}
+.modal-note{font-size:var(--fs-sm);color:var(--ink-dim);padding:8px 10px;background:var(--panel2);border-radius:var(--radius);border-left:2px solid var(--info);margin-top:var(--sp-3)}
+
+/* Equip preview card (used in event/pendiente modals) */
+.equip-preview-card{background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;font-size:var(--fs-sm);margin-bottom:var(--sp-3)}
+.preview-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:8px}
+.preview-id{font-family:var(--mono);font-size:var(--fs-sm);color:var(--ink-dim)}
+.preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.preview-grid label{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.3px;color:var(--ink-dim);display:block;margin-bottom:2px}
+.preview-grid span{font-size:var(--fs-sm);color:var(--ink)}
+
+/* Pendientes specific */
+.timeline{border:1px solid var(--border);border-radius:var(--radius);padding:8px;max-height:200px;overflow-y:auto;background:var(--panel2)}
+.timeline-item{padding:6px 8px;border-bottom:1px solid var(--border);font-size:var(--fs-sm);display:flex;gap:8px}
+.timeline-item:last-child{border-bottom:none}
+.timeline-item .ti-date{font-family:var(--mono);color:var(--ink-dim);font-size:var(--fs-xs);min-width:80px}
+.timeline-item .ti-author{color:var(--accent);font-weight:500}
+.timeline-add{display:flex;gap:6px;margin-top:6px}
+.timeline-add input{flex:1}
+.attachments{display:flex;flex-direction:column;gap:4px}
+.attachment-item{display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--panel2);border-radius:var(--radius-sm);font-size:var(--fs-sm)}
+.attachment-item .att-name{flex:1;cursor:pointer;color:var(--accent)}
+.attachment-item .att-name:hover{text-decoration:underline}
+.attachment-item .att-size{color:var(--ink-dim);font-size:var(--fs-xs);font-family:var(--mono)}
+.attachment-item button{padding:2px 6px;font-size:10px}
+
+.prio-Alta{color:var(--danger);font-weight:600}
+.prio-Media{color:var(--warn)}
+.prio-Baja{color:var(--ink-dim)}
+.due-vencida{color:var(--danger);font-weight:600}
+.due-proxima{color:var(--warn);font-weight:500}
+
+/* Events list */
+.event-list{display:flex;flex-direction:column;gap:6px}
+.event-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;display:flex;gap:var(--sp-3);align-items:center}
+.event-card:hover{border-color:var(--accent)}
+.event-badge{padding:2px 8px;border-radius:var(--radius-sm);font-size:10px;font-weight:600;letter-spacing:.5px;font-family:var(--mono);min-width:42px;text-align:center}
+.event-badge.MP{background:rgba(63,185,80,.15);color:var(--ok)}
+.event-badge.ST{background:rgba(88,166,255,.15);color:var(--info)}
+.event-badge.SOL{background:rgba(210,153,34,.18);color:var(--warn)}
+.event-badge.REC{background:rgba(188,140,255,.15);color:var(--code-ra)}
+.event-badge.REP{background:rgba(240,165,0,.18);color:var(--accent-2)}
+.event-card .e-inv{font-family:var(--mono);min-width:90px}
+.event-card .e-desc{flex:1;font-size:var(--fs-sm);color:var(--ink-dim)}
+.event-card .e-date{font-family:var(--mono);font-size:var(--fs-sm);color:var(--ink-dim);min-width:90px}
+.event-card .e-delete{padding:2px 8px;font-size:12px;border:none;color:var(--ink-dim)}
+.event-card .e-delete:hover{color:var(--danger);border:none}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 18px;font-size:var(--fs-sm);box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transition:all var(--t-med);pointer-events:none;z-index:9999}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.ok{border-color:var(--ok);color:var(--ok)}
+.toast.error{border-color:var(--danger);color:var(--danger)}
+.toast.warn{border-color:var(--warn);color:var(--warn)}
+
+/* Sticky first columns for big tables */
+.tbl-wrap{overflow:auto;max-height:calc(100vh - 240px);border:1px solid var(--border);border-radius:var(--radius)}
+.tbl-wrap table{min-width:100%}
+.tbl-wrap th:first-child,.tbl-wrap td:first-child{position:sticky;left:0;background:var(--panel);z-index:5}
+.tbl-wrap thead th:first-child{z-index:15}
+
+/* Misc */
+.flex{display:flex}
+.gap{gap:var(--sp-2)}
+.muted{color:var(--ink-dim)}
+.right{text-align:right}
+.center{text-align:center}
+hr{border:none;border-top:1px solid var(--border);margin:var(--sp-3) 0}
+.error-stack{font-family:var(--mono);font-size:var(--fs-xs);background:var(--panel2);padding:var(--sp-2);border-radius:var(--radius);max-height:200px;overflow:auto;white-space:pre-wrap;color:var(--ink-dim);margin-top:var(--sp-2)}
+.empty-state{text-align:center;color:var(--ink-faint);padding:60px 20px;font-size:var(--fs-sm)}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark">SG</div>
+    <div>
+      <h1>SGMP <span>2026</span></h1>
+      <div class="subtitle">Hospital Hernán Henríquez Aravena</div>
+    </div>
+  </div>
+  <nav class="nav-tabs">
+    <button data-view="dashboard" class="active" type="button">Dashboard</button>
+    <button data-view="pmp" type="button">PMP_2026</button>
+    <button data-view="registro" type="button">Registro_MP</button>
+    <button data-view="plantilla" type="button">Plantilla Mensual</button>
+    <button data-view="pendientes" type="button">Pendientes</button>
+    <button data-view="eventos" type="button">Eventos</button>
+  </nav>
+</header>
+
+<div class="toolbar">
+  <label class="file-btn">📂 Cargar XLSM<input type="file" id="file-input" accept=".xlsm,.xlsx" hidden></label>
+  <button id="btn-export" class="primary" type="button">💾 Exportar XLSX</button>
+  <button id="btn-save-session" type="button">↓ Guardar sesión</button>
+  <label class="file-btn">↑ Cargar sesión<input type="file" id="session-input" accept=".json" hidden></label>
+  <span class="sep"></span>
+  <button id="btn-sync-sheets" type="button">☁ Sincronizar con Sheets</button>
+  <button id="btn-load-sheets" type="button">⬇ Cargar desde Sheets</button>
+  <span id="sync-indicator" class="sync-indicator sync-never">Sin sincronizar</span>
+  <span class="sep"></span>
+  <button id="btn-new-event" type="button">+ Evento</button>
+  <button id="btn-new-pend" type="button">+ Pendiente</button>
+  <span id="status" class="status-info">Sin archivo cargado</span>
+  <span id="autosave-indicator" class="autosave-ok" title="Autosave">●</span>
+</div>
+
+<main>
+  <!-- Dashboard -->
+  <section class="view active" id="view-dashboard">
+    <div class="view-header">
+      <h2>Dashboard</h2>
+      <div class="filters">
+        <label>Mes <select id="dash-mes"></select></label>
+        <span id="dash-updated" class="muted mono"></span>
+      </div>
+    </div>
+    <div class="view-body">
+      <div class="kpi-grid" id="dash-kpis"></div>
+      <div class="sanity-check" id="dash-sanity"></div>
+      <h3 style="font-size:var(--fs-md);margin:var(--sp-4) 0 var(--sp-2)">Desglose por familia</h3>
+      <div class="fam-table" id="dash-fam"></div>
+    </div>
+  </section>
+
+  <!-- PMP -->
+  <section class="view" id="view-pmp">
+    <div class="view-header">
+      <h2>PMP_2026</h2>
+      <div class="filters">
+        <input type="text" id="pmp-search" placeholder="🔍 Buscar...">
+        <select id="pmp-equipo"><option value="">— Todos los equipos —</option></select>
+        <select id="pmp-mes"><option value="">Mes...</option></select>
+        <select id="pmp-codigo"><option value="">Código...</option><option>X</option><option>R</option><option>RA</option><option>PM</option></select>
+        <select id="pmp-estado"><option value="">Estado...</option></select>
+        <button id="pmp-reset-sort" type="button" style="display:none">Restaurar orden</button>
+      </div>
+    </div>
+    <div class="view-body">
+      <div class="tbl-wrap" id="pmp-wrap"><table id="pmp-table"></table></div>
+    </div>
+  </section>
+
+  <!-- Registro -->
+  <section class="view" id="view-registro">
+    <div class="view-header">
+      <h2>Registro_MP</h2>
+      <div class="filters">
+        <input type="text" id="reg-search" placeholder="🔍 Buscar...">
+        <select id="reg-equipo"><option value="">— Todos —</option></select>
+        <select id="reg-mes-filter"><option value="">Mes...</option></select>
+        <button id="reg-reset-sort" type="button" style="display:none">Restaurar orden</button>
+      </div>
+    </div>
+    <div class="view-body">
+      <div id="reg-preset-banner" class="preset-banner" style="display:none">
+        <span id="reg-preset-banner-text"></span>
+        <button id="reg-preset-quitar" type="button">✕ Quitar filtro</button>
+      </div>
+      <div class="tbl-wrap" id="reg-wrap"><table id="reg-table"></table></div>
+    </div>
+  </section>
+
+  <!-- Plantilla -->
+  <section class="view" id="view-plantilla">
+    <div class="view-header">
+      <h2>Plantilla Mensual</h2>
+      <div class="filters">
+        <label>Mes <select id="plantilla-mes"></select></label>
+        <button id="plantilla-generar" class="primary" type="button">Generar</button>
+        <button id="plantilla-descargar" type="button">⬇ Descargar Plantilla</button>
+        <label class="file-btn">↑ Importar Plantilla<input type="file" id="plantilla-import" accept=".xlsx" hidden></label>
+        <button id="plantilla-limpiar" type="button">Limpiar asignaciones</button>
+      </div>
+    </div>
+    <div class="view-body">
+      <div class="tbl-wrap" id="plantilla-wrap"><table id="plantilla-table"></table></div>
+    </div>
+  </section>
+
+  <!-- Pendientes -->
+  <section class="view" id="view-pendientes">
+    <div class="view-header">
+      <h2>Pendientes</h2>
+      <div class="filters">
+        <input type="text" id="pend-search" placeholder="🔍 Buscar...">
+        <select id="pend-fil-estado"><option value="">Estado...</option><option>Abierto</option><option>En gestión</option><option>En espera</option><option>Cerrado</option></select>
+        <select id="pend-fil-tipo"><option value="">Tipo...</option></select>
+        <select id="pend-fil-prio"><option value="">Prioridad...</option><option>Alta</option><option>Media</option><option>Baja</option></select>
+        <select id="pend-fil-resp"><option value="">Responsable...</option></select>
+        <select id="pend-sort">
+          <option value="prio">Por prioridad</option>
+          <option value="due">Por fecha límite</option>
+          <option value="recent">Más recientes</option>
+          <option value="equip">Por equipo</option>
+        </select>
+      </div>
+    </div>
+    <div class="view-body">
+      <div class="kpi-grid" id="pend-kpis" style="grid-template-columns:repeat(5,1fr);margin-bottom:var(--sp-4)"></div>
+      <div class="tbl-wrap"><table id="pend-table"></table></div>
+    </div>
+  </section>
+
+  <!-- Eventos -->
+  <section class="view" id="view-eventos">
+    <div class="view-header">
+      <h2>Eventos</h2>
+      <div class="filters">
+        <input type="text" id="ev-search" placeholder="🔍 Buscar...">
+        <select id="ev-fil-tipo"><option value="">Tipo...</option></select>
+      </div>
+    </div>
+    <div class="view-body">
+      <div class="event-list" id="event-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Modales -->
+<div class="modal-bg" id="modal-cell" role="dialog" aria-modal="true" aria-labelledby="modal-cell-title">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h3 id="modal-cell-title">Editar programación</h3>
+        <div class="modal-sub" id="modal-cell-sub"></div>
+      </div>
+      <button class="modal-close" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Mes</label><input id="modal-cell-mes" readonly></div>
+      <div class="field"><label>Código</label>
+        <select id="modal-cell-codigo">
+          <option value="">— Borrar —</option>
+          <option value="X">X — Programada</option>
+          <option value="R">R — Reprogramada</option>
+          <option value="RA">RA — Reprogramada año anterior</option>
+          <option value="PM">PM — Puesta en marcha</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" data-close>Cancelar</button>
+      <button type="button" class="primary" id="modal-cell-save">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-result" role="dialog" aria-modal="true" aria-labelledby="modal-result-title">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h3 id="modal-result-title">Registrar resultado</h3>
+        <div class="modal-sub" id="modal-result-sub"></div>
+      </div>
+      <button class="modal-close" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="row">
+        <div class="field"><label>Mes</label><input id="modal-result-mes" readonly></div>
+        <div class="field"><label>Programación P</label><input id="modal-result-p" readonly></div>
+      </div>
+      <div class="field"><label>Resultado R</label>
+        <select id="modal-result-r">
+          <option value="">— Vacío —</option>
+          <option value="Si">Si — Realizada</option>
+          <option value="Si-RA">Si-RA — RA realizada</option>
+          <option value="C1">C1 — Paciente / indicación clínica</option>
+          <option value="C2">C2 — Equipo en servicio técnico</option>
+          <option value="C3">C3 — Espera de repuestos</option>
+          <option value="C4">C4 — Préstamo a otra institución</option>
+          <option value="C5">C5 — Carga laboral SEC</option>
+          <option value="C6">C6 — Carga del servicio técnico externo</option>
+          <option value="C7">C7 — Ausencia funcionario SEC &gt;15 días</option>
+          <option value="C8">C8 — Contingencia hospitalaria</option>
+          <option value="FS">FS — Fuera de servicio</option>
+          <option value="Baja">Baja</option>
+          <option value="NU">NU — No ubicable</option>
+        </select>
+      </div>
+      <div class="field" id="modal-result-dest-wrap" style="display:none">
+        <label>Mes destino (reprogramación)</label>
+        <select id="modal-result-dest"><option value="">— Sin reprogramar aún —</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" data-close>Cancelar</button>
+      <button type="button" class="primary" id="modal-result-save">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-event" role="dialog" aria-modal="true" aria-labelledby="modal-event-title">
+  <div class="modal lg">
+    <div class="modal-header">
+      <div><h3 id="modal-event-title">Nuevo evento</h3></div>
+      <button class="modal-close" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Buscar equipo</label>
+        <input type="text" id="evt-equip-search" list="evt-equip-datalist" placeholder="🔍 Buscar por N° Inventario o Serie...">
+        <datalist id="evt-equip-datalist"></datalist>
+      </div>
+      <div id="evt-equip-preview" class="equip-preview-card" style="display:none"></div>
+      <div class="field"><label>Tipo de evento</label>
+        <select id="evt-tipo">
+          <option value="">— Seleccione —</option>
+          <option>Mantención Preventiva</option>
+          <option>Envío a Servicio Técnico</option>
+          <option>Solicitud de Trabajo</option>
+          <option>Recepción</option>
+          <option>Reparación</option>
+        </select>
+      </div>
+      <div id="evt-dynamic-fields"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="evt-delete" class="danger left" style="display:none">Eliminar</button>
+      <button type="button" data-close>Cancelar</button>
+      <button type="button" class="primary" id="evt-save">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-pend" role="dialog" aria-modal="true" aria-labelledby="modal-pend-title">
+  <div class="modal lg">
+    <div class="modal-header">
+      <div><h3 id="modal-pend-title">Nuevo pendiente</h3></div>
+      <button class="modal-close" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label><input type="checkbox" id="pend-no-equip"> Pendiente sin equipo asociado</label>
+      </div>
+      <div id="pend-equip-section">
+        <div class="field">
+          <label>Buscar equipo</label>
+          <input type="text" id="pend-equip-search" list="pend-equip-datalist" placeholder="🔍 Buscar por N° Inventario o Serie...">
+          <datalist id="pend-equip-datalist"></datalist>
+        </div>
+        <div id="pend-equip-preview" class="equip-preview-card" style="display:none"></div>
+      </div>
+      <div class="field"><label>Título *</label><input type="text" id="pend-titulo"></div>
+      <div class="row">
+        <div class="field"><label>Tipo</label>
+          <select id="pend-tipo">
+            <option>Reparación</option><option>Repuesto</option><option>Servicio técnico</option>
+            <option>MP atrasada</option><option>Solicitud de trabajo</option><option>Inspección</option><option>Otro</option>
+          </select>
+        </div>
+        <div class="field"><label>Prioridad</label>
+          <select id="pend-prio"><option>Media</option><option>Alta</option><option>Baja</option></select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Responsable</label><select id="pend-resp"><option value="">—</option></select></div>
+        <div class="field"><label>Fecha límite</label><input type="date" id="pend-due"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Estado</label>
+          <select id="pend-status"><option>Abierto</option><option>En gestión</option><option>En espera</option><option>Cerrado</option></select>
+        </div>
+        <div class="field"><label>Creado</label><input type="text" id="pend-created" readonly></div>
+      </div>
+      <div class="field"><label>Descripción</label><textarea id="pend-desc"></textarea></div>
+      <div class="field">
+        <label>Histórico de acciones</label>
+        <div class="timeline" id="pend-timeline"></div>
+        <div class="timeline-add">
+          <input type="text" id="pend-action-input" placeholder="Nueva acción...">
+          <button type="button" id="pend-action-add" class="primary">Añadir</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Archivos adjuntos</label>
+        <div class="attachments" id="pend-attachments"></div>
+        <label class="file-btn" style="margin-top:6px;display:inline-flex">📎 Adjuntar archivo<input type="file" id="pend-file-input" multiple hidden></label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" id="pend-delete" class="danger left" style="display:none">Eliminar</button>
+      <button type="button" data-close>Cancelar</button>
+      <button type="button" class="primary" id="pend-save">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-estado" role="dialog" aria-modal="true" aria-labelledby="modal-estado-title">
+  <div class="modal">
+    <div class="modal-header">
+      <div><h3 id="modal-estado-title">Cambiar estado del equipo</h3>
+      <div class="modal-sub" id="modal-estado-sub"></div></div>
+      <button class="modal-close" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Estado actual</label><input id="modal-estado-actual" readonly></div>
+      <div class="field"><label>Nuevo estado</label><select id="modal-estado-nuevo"></select></div>
+      <div class="field"><label>Motivo (opcional)</label><textarea id="modal-estado-motivo"></textarea></div>
+      <div class="modal-note">Los estados se derivan automáticamente del último evento o resultado del registro. Si pones un override manual, prevalece hasta que registres un nuevo evento que lo modifique.</div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" data-close>Cancelar</button>
+      <button type="button" id="modal-estado-quitar" class="secondary">Quitar override</button>
+      <button type="button" class="primary" id="modal-estado-save">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-choice" role="dialog" aria-modal="true" aria-labelledby="modal-choice-title">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-choice-title">Confirmar</h3>
+      <button class="modal-close" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body"><p id="modal-choice-msg" style="white-space:pre-wrap"></p></div>
+    <div class="modal-footer" id="modal-choice-footer"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-error" role="dialog" aria-modal="true" aria-labelledby="modal-error-title">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-error-title" style="color:var(--danger)">Error</h3>
+      <button class="modal-close" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="modal-error-msg" style="white-space:pre-wrap"></p>
+      <div id="modal-error-stack-wrap" style="display:none">
+        <button type="button" id="modal-error-toggle" style="margin-top:var(--sp-2)">Mostrar detalles técnicos</button>
+        <pre id="modal-error-stack" class="error-stack" style="display:none"></pre>
+        <button type="button" id="modal-error-copy" style="margin-top:var(--sp-2)">Copiar al portapapeles</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="primary" data-close>Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-import-resumen" role="dialog" aria-modal="true">
+  <div class="modal lg">
+    <div class="modal-header">
+      <h3>Resumen de importación</h3>
+      <button class="modal-close" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="modal-body" id="modal-import-body"></div>
+    <div class="modal-footer">
+      <button type="button" data-close>Cancelar</button>
+      <button type="button" class="primary" id="modal-import-apply">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+// ===== Helpers =====
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+function el(tag, attrs={}, ...children){
+  const e = document.createElement(tag);
+  for(const k in attrs){
+    if(k === 'class') e.className = attrs[k];
+    else if(k === 'style' && typeof attrs[k] === 'string') e.setAttribute('style', attrs[k]);
+    else if(k === 'dataset') Object.assign(e.dataset, attrs[k]);
+    else if(k.startsWith('on') && typeof attrs[k] === 'function') e.addEventListener(k.slice(2), attrs[k]);
+    else if(attrs[k] === true) e.setAttribute(k, '');
+    else if(attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k]);
+  }
+  for(const c of children){
+    if(c == null || c === false) continue;
+    e.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+  }
+  return e;
+}
+
+function toast(msg, kind=''){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + kind;
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => { t.className = 'toast'; }, 2500);
+}
+
+function debounce(fn, ms){
+  let timer;
+  return function(...args){
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), ms);
+  };
+}
+
+function formatDate(iso){
+  if(!iso) return '';
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : iso;
+}
+
+function hoy(){ return new Date().toISOString().slice(0,10); }
+function mesActualNombre(){ return MESES[new Date().getMonth()]; }
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+
+// ===== Constantes de dominio =====
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const FAMILIAS = ['Monitores','Ventiladores','Desfibriladores','M Anestesia','Incubadoras','M Diálisis','Otros','Slots disponibles'];
+const RESPONSABLES = [
+  'Carlos Bahamondes Seguel','Cristián Beltrán Oviedo','Cristina Rozas Urrutia',
+  'Daniel Díaz Neira','Ignacio Berner Bergara','Macarena Toledo',
+  'Marco Ulloa','Matías Soazo Garrido','Personal externo',
+  'Ricardo Matus Aroca','Tito Millapán Riquelme'
+];
+const EQUIPO_A_FAMILIA = {
+  'Monitor Multiparámetros':'Monitores','Oxímetro':'Monitores','Oxímetro de Pulso':'Monitores',
+  'Ventilador Mecánico':'Ventiladores','Ventilador Alta Frecuencia':'Ventiladores',
+  'Desfibrilador':'Desfibriladores','DEA':'Desfibriladores',
+  'Máquina de Anestesia':'M Anestesia','Incubadora':'Incubadoras','Máquina Diálisis':'M Diálisis'
+};
+const CODIGOS_P = new Set(['X','R','RA','PM']);
+const CODIGOS_R = new Set(['Si','Si-RA','C1','C2','C3','C4','C5','C6','C7','C8','FS','Baja','NU']);
+const CAUSALES = new Set(['C1','C2','C3','C4','C5','C6','C7','C8']);
+const CAUSALES_REPROG_CON_FECHA = new Set(['C1','C5','C6','C7','C8']);
+const ESTADOS_EQUIPO = ['Operativo','No operativo','En servicio técnico','En préstamo','Fuera de servicio','Baja'];
+const CATEGORIA_LABELS = {
+  programado:'Programadas', ejecutadas:'Ejecutadas', reprogramadas:'Reprogramadas',
+  fs:'Fuera de servicio', baja:'Baja', nu:'No ubicable', no_registradas:'No registradas'
+};
+const TIPOS_PEND = ['Reparación','Repuesto','Servicio técnico','MP atrasada','Solicitud de trabajo','Inspección','Otro'];
+
+// ===== Constantes del parser =====
+const PMP_HEADER_ROW = 6;
+const PMP_DATA_START_ROW = 7;
+const REG_HEADER_MES_ROW = 5;
+const REG_HEADER_PR_ROW = 6;
+const REG_DATA_START_ROW = 7;
+const PMP_COL_MAP = {
+  'ID':1,'N° Carpeta':2,'N° Inventario':3,'Equipo':4,'Servicio':5,'Unidad':6,'Ubicación':7,
+  'Procedencia':8,'Marca':9,'Modelo':10,'Serie':11,'Año de Instalación':12,
+  'Vida Útil Residual':13,'Clasificación':14,'ENU/Baja':15,'Frecuencia MP':17
+};
+const PMP_MESES_COLS = {'Ene':19,'Feb':20,'Mar':21,'Abr':22,'May':23,'Jun':24,'Jul':25,'Ago':26,'Sep':27,'Oct':28,'Nov':29,'Dic':30};
+const REG_COL_MAP = {...PMP_COL_MAP};
+const REG_MESES_COLS = {
+  'Ene':{P:19,R:20},'Feb':{P:21,R:22},'Mar':{P:23,R:24},'Abr':{P:25,R:26},
+  'May':{P:27,R:28},'Jun':{P:29,R:30},'Jul':{P:31,R:32},'Ago':{P:33,R:34},
+  'Sep':{P:35,R:36},'Oct':{P:37,R:38},'Nov':{P:39,R:40},'Dic':{P:41,R:42}
+};
+
+// ===== Estado global =====
+const state = {
+  fileName: null, fileLoadedAt: null,
+  pmp: [], registro: [],
+  events: [], pendientes: [], asignacionesMensuales: {},
+  _activeView: 'dashboard',
+  _registroFilterPreset: null,
+  _plantillaMes: null, _plantillaData: [],
+  _excelFilters: { pmp:{}, registro:{}, plantilla:{} },
+  _sortPersonalizado: { pmp:false, registro:false, plantilla:false },
+  _sortColumn: { pmp:null, registro:null, plantilla:null },
+  _sortDir: { pmp:null, registro:null, plantilla:null },
+  _cellEdit: null, _resultEdit: null, _eventEdit: null, _pendEdit: null, _estadoEditInv: null
+};
+
+// ===== Entorno Apps Script =====
+const EN_APPS_SCRIPT = typeof google !== 'undefined' && google.script && google.script.run;
+function gsr(funcName, ...args){
+  return new Promise((resolve, reject) => {
+    if(!EN_APPS_SCRIPT){ reject(new Error('No estamos en Apps Script')); return; }
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[funcName](...args);
+  });
+}
+
+// ===== Persistencia: IndexedDB =====
+let _db = null;
+function dbOpen(){
+  return new Promise((resolve, reject) => {
+    if(_db){ resolve(_db); return; }
+    if(!window.indexedDB){ reject(new Error('IndexedDB no disponible')); return; }
+    const req = indexedDB.open('sgmp2026', 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains('attachments')){
+        db.createObjectStore('attachments', { keyPath:'id', autoIncrement:true });
+      }
+    };
+    req.onsuccess = (e) => { _db = e.target.result; resolve(_db); };
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+function dbAddAttachment(file, pendienteId){
+  return new Promise((resolve, reject) => {
+    if(!_db){ reject(new Error('DB no abierta')); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const tx = _db.transaction('attachments','readwrite');
+      const store = tx.objectStore('attachments');
+      const req = store.add({ pendienteId, name:file.name, size:file.size, type:file.type, data:reader.result });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(file);
+  });
+}
+function dbGetAttachment(id){
+  return new Promise((resolve, reject) => {
+    if(!_db){ reject(new Error('DB no abierta')); return; }
+    const tx = _db.transaction('attachments','readonly');
+    const req = tx.objectStore('attachments').get(id);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbDeleteAttachment(id){
+  return new Promise((resolve, reject) => {
+    if(!_db){ reject(new Error('DB no abierta')); return; }
+    const tx = _db.transaction('attachments','readwrite');
+    const req = tx.objectStore('attachments').delete(id);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbExportAllAttachments(){
+  return new Promise((resolve, reject) => {
+    if(!_db){ resolve([]); return; }
+    const tx = _db.transaction('attachments','readonly');
+    const req = tx.objectStore('attachments').getAll();
+    req.onsuccess = () => {
+      const items = req.result.map(it => ({
+        ...it,
+        data: it.data instanceof ArrayBuffer ? arrayBufferToBase64(it.data) : it.data
+      }));
+      resolve(items);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbImportAttachments(items){
+  return new Promise(async (resolve) => {
+    if(!_db || !items || !items.length){ resolve(new Map()); return; }
+    const idMap = new Map();
+    for(const it of items){
+      const buf = typeof it.data === 'string' ? base64ToArrayBuffer(it.data) : it.data;
+      await new Promise(res => {
+        const tx = _db.transaction('attachments','readwrite');
+        const r = tx.objectStore('attachments').add({
+          pendienteId: it.pendienteId, name: it.name, size: it.size, type: it.type, data: buf
+        });
+        r.onsuccess = () => { idMap.set(it.id, r.result); res(); };
+        r.onerror = () => res();
+      });
+    }
+    resolve(idMap);
+  });
+}
+function dbClearAttachments(){
+  return new Promise((resolve) => {
+    if(!_db){ resolve(); return; }
+    const tx = _db.transaction('attachments','readwrite');
+    tx.objectStore('attachments').clear();
+    tx.oncomplete = () => resolve();
+  });
+}
+function arrayBufferToBase64(buf){
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for(let i=0;i<bytes.length;i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function base64ToArrayBuffer(b64){
+  const s = atob(b64);
+  const bytes = new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++) bytes[i] = s.charCodeAt(i);
+  return bytes.buffer;
+}
+
+// ===== Autosave =====
+let _autosaveTimer = null;
+function scheduleAutosave(){
+  clearTimeout(_autosaveTimer);
+  _autosaveTimer = setTimeout(doAutosave, 1500);
+}
+function exportarSnapshotSinAdjuntos(){
+  return {
+    version: 1,
+    savedAt: new Date().toISOString(),
+    fileName: state.fileName, fileLoadedAt: state.fileLoadedAt,
+    pmp: state.pmp, registro: state.registro,
+    events: state.events, pendientes: state.pendientes,
+    asignacionesMensuales: state.asignacionesMensuales
+  };
+}
+async function exportarSnapshotCompleto(){
+  const base = exportarSnapshotSinAdjuntos();
+  let adjuntos = [];
+  try { adjuntos = await dbExportAllAttachments(); } catch(e){}
+  return { ...base, _attachments: adjuntos };
+}
+function doAutosave(){
+  try {
+    const snap = exportarSnapshotSinAdjuntos();
+    localStorage.setItem('sgmp2026_state_v1', JSON.stringify(snap));
+    actualizarIndicadorAutosave('ok');
+  } catch(err){
+    console.warn('[Autosave] falló:', err);
+    actualizarIndicadorAutosave('error');
+    if(err.name === 'QuotaExceededError') toast('Sesión muy grande para autosave. Use Guardar sesión.', 'warn');
+  }
+}
+function actualizarIndicadorAutosave(estado){
+  const ind = $('#autosave-indicator');
+  ind.className = estado === 'error' ? 'autosave-error' : 'autosave-ok';
+  ind.title = estado === 'error' ? 'Autosave falló' : 'Autosave OK';
+}
+
+async function tryRestoreSession(){
+  const raw = localStorage.getItem('sgmp2026_state_v1');
+  if(!raw) return false;
+  try {
+    const snap = JSON.parse(raw);
+    if(snap.version !== 1){
+      mostrarModalError('Versión incompatible', `Sesión versión ${snap.version}, esperada 1.`);
+      return false;
+    }
+    const fecha = new Date(snap.savedAt).toLocaleString('es-CL');
+    const cuenta = `${(snap.pmp||[]).length} equipos · ${(snap.pendientes||[]).length} pendientes`;
+    if(confirm(`Restaurar sesión anterior?\n\nGuardada: ${fecha}\n${cuenta}`)){
+      state.fileName = snap.fileName;
+      state.fileLoadedAt = snap.fileLoadedAt;
+      state.pmp = snap.pmp || [];
+      state.registro = snap.registro || [];
+      state.events = snap.events || [];
+      state.pendientes = snap.pendientes || [];
+      state.asignacionesMensuales = snap.asignacionesMensuales || {};
+      if(state.fileName) $('#status').textContent = `${state.fileName} · ${state.pmp.length} equipos`;
+      toast('Sesión restaurada', 'ok');
+      return true;
+    }
+  } catch(err){
+    console.error('[Init] fallo restaurando:', err);
+  }
+  return false;
+}
+
+async function guardarSesionManual(){
+  const snap = await exportarSnapshotCompleto();
+  const blob = new Blob([JSON.stringify(snap)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `SGMP_sesion_${hoy()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Sesión guardada', 'ok');
+}
+
+async function cargarSesionManual(file){
+  if(!file) return;
+  try {
+    const text = await file.text();
+    const snap = JSON.parse(text);
+    if(snap.version !== 1){
+      mostrarModalError('Versión incompatible', `Sesión versión ${snap.version}, esperada 1.`);
+      return;
+    }
+    if(state.pmp.length > 0 && !confirm('¿Reemplazar todos los datos actuales?')) return;
+
+    state.fileName = snap.fileName;
+    state.fileLoadedAt = snap.fileLoadedAt;
+    state.pmp = snap.pmp || [];
+    state.registro = snap.registro || [];
+    state.events = snap.events || [];
+    state.pendientes = snap.pendientes || [];
+    state.asignacionesMensuales = snap.asignacionesMensuales || {};
+
+    if(snap._attachments && snap._attachments.length){
+      await dbClearAttachments();
+      const idMap = await dbImportAttachments(snap._attachments);
+      state.pendientes.forEach(p => {
+        p.attachmentIds = (p.attachmentIds || []).map(old => idMap.get(old)).filter(Boolean);
+      });
+    }
+
+    populateSelectors();
+    renderAll();
+    scheduleAutosave();
+    if(state.fileName) $('#status').textContent = `${state.fileName} · ${state.pmp.length} equipos`;
+    toast(`Sesión cargada · ${state.pmp.length} equipos`, 'ok');
+  } catch(err){
+    mostrarModalError('Error cargando sesión', err.message, err.stack);
+  }
+}
+
+// ===== Calculadoras =====
+function normalizarP(val){
+  if(val == null) return '';
+  const s = String(val).trim().toUpperCase();
+  if(!s || s === '0') return '';
+  if(CODIGOS_P.has(s)) return s;
+  return null;
+}
+function normalizarR(val){
+  if(val == null) return '';
+  const s = String(val).trim();
+  if(!s || s === '0') return '';
+  if(s.toUpperCase() === 'SI') return 'Si';
+  if(s.toUpperCase() === 'SI-RA') return 'Si-RA';
+  if(CODIGOS_R.has(s)) return s;
+  return null;
+}
+function esSlotPMP(row){
+  const id = row[PMP_COL_MAP['ID']];
+  if(id == null || String(id).trim() === '') return false;
+  const inv = String(row[PMP_COL_MAP['N° Inventario']] || '').trim();
+  return inv === '' || inv === '0';
+}
+function getFamiliaDeEquipo(equipo){
+  if(!equipo) return 'Otros';
+  const e = String(equipo).trim();
+  if(EQUIPO_A_FAMILIA[e]) return EQUIPO_A_FAMILIA[e];
+  const l = e.toLowerCase();
+  if(l.includes('monitor') || l.includes('oxímetro') || l.includes('oximetro')) return 'Monitores';
+  if(l.includes('ventilador')) return 'Ventiladores';
+  if(l.includes('desfibrilador') || l.includes('dea')) return 'Desfibriladores';
+  if(l.includes('anestesia')) return 'M Anestesia';
+  if(l.includes('incubadora')) return 'Incubadoras';
+  if(l.includes('diálisis') || l.includes('dialisis')) return 'M Diálisis';
+  return 'Otros';
+}
+
+function getEstadoEquipo(id){
+  if(!id) return 'Operativo';
+  const pmpRow = state.pmp.find(r => !r.isHeader && String(r['ID']) === String(id));
+  if(!pmpRow) return 'Operativo';
+  if(pmpRow._estadoOverride) return pmpRow._estadoOverride;
+
+  const inv = pmpRow['N° Inventario'];
+  let estado = 'Operativo';
+  if(inv){
+    const eventos = state.events.filter(e => e.equipInv === inv && e.date).sort((a,b) => a.date.localeCompare(b.date));
+    for(const e of eventos){
+      switch(e.type){
+        case 'Envío a Servicio Técnico': estado = 'En servicio técnico'; break;
+        case 'Recepción': estado = (e.estado === 'Operativo') ? 'Operativo' : 'No operativo'; break;
+        case 'Reparación':
+          if(e.estado === 'Operativo') estado = 'Operativo';
+          else if(e.estado === 'No operativo') estado = 'No operativo';
+          break;
+        case 'Mantención Preventiva':
+          if(e.resultado === 'FS') estado = 'Fuera de servicio';
+          else if(e.resultado === 'Baja') estado = 'Baja';
+          else if(e.resultado === 'C4') estado = 'En préstamo';
+          else if(e.resultado === 'C2' || e.resultado === 'C3') estado = 'En servicio técnico';
+          else if(e.resultado === 'Si') estado = (e.estado === 'No operativo') ? 'No operativo' : 'Operativo';
+          break;
+        case 'Solicitud de Trabajo':
+          if(estado === 'Operativo') estado = 'No operativo';
+          break;
+      }
+    }
+    if(eventos.length > 0) return estado;
+  }
+
+  const regRow = state.registro.find(r => !r.isHeader && String(r['ID']) === String(id));
+  if(regRow){
+    for(const m of MESES){
+      const r = regRow[m + '_R'];
+      if(!r) continue;
+      if(r === 'FS') estado = 'Fuera de servicio';
+      else if(r === 'Baja') estado = 'Baja';
+      else if(r === 'C4') estado = 'En préstamo';
+      else if(r === 'C2' || r === 'C3') estado = 'En servicio técnico';
+      else if(r === 'Si' || r === 'Si-RA') estado = 'Operativo';
+    }
+  }
+  return estado;
+}
+
+function estadoClass(estado){
+  return 'estado-' + String(estado).replace(/[áé]/g, ch => ({'á':'a','é':'e'})[ch]).replace(/ /g, '');
+}
+function estadoBadgeHTML(estado, hasOverride){
+  return `<span class="estado-cell ${estadoClass(estado)}">${escapeHtml(estado)}</span>${hasOverride ? '<span class="override-dot" title="Override manual">●</span>' : ''}`;
+}
+
+function calcularDashboard(mes){
+  const init = () => ({ programado:0, ejecutadas:0, reprogramadas:0, fs:0, baja:0, nu:0, no_registradas:0 });
+  const stats = init();
+  const porFamilia = {};
+  if(!mes || !state.registro.length) return { ...stats, porFamilia };
+
+  state.registro.forEach(row => {
+    if(row.isHeader) return;
+    const p = row[mes + '_P'] || '';
+    if(!CODIGOS_P.has(p)) return;
+    if(p === 'PM') return;
+
+    const r = row[mes + '_R'] || '';
+    const fam = row.family || 'Otros';
+    porFamilia[fam] = porFamilia[fam] || init();
+    stats.programado++; porFamilia[fam].programado++;
+    if(r === 'Si' || r === 'Si-RA'){ stats.ejecutadas++; porFamilia[fam].ejecutadas++; }
+    else if(/^C[1-8]$/.test(r)){ stats.reprogramadas++; porFamilia[fam].reprogramadas++; }
+    else if(r === 'FS'){ stats.fs++; porFamilia[fam].fs++; }
+    else if(r === 'Baja'){ stats.baja++; porFamilia[fam].baja++; }
+    else if(r === 'NU'){ stats.nu++; porFamilia[fam].nu++; }
+    else { stats.no_registradas++; porFamilia[fam].no_registradas++; }
+  });
+  return { ...stats, porFamilia };
+}
+
+// ===== Parser XLSX =====
+function validarCabeceraPMP(rows){
+  if(rows.length < PMP_DATA_START_ROW + 1) throw new Error('Hoja PMP_2026 tiene menos filas de las esperadas.');
+  const header = rows[PMP_HEADER_ROW] || [];
+  const checks = [
+    [PMP_COL_MAP['ID'], /^ID$/i, 'ID en col B'],
+    [PMP_COL_MAP['N° Inventario'], /^N°\s*Inventario/i, 'N° Inventario en col D'],
+    [PMP_COL_MAP['Equipo'], /^Equipo$/i, 'Equipo en col E'],
+    [PMP_MESES_COLS['Ene'], /^Ene/i, 'Ene en col T'],
+    [PMP_MESES_COLS['Dic'], /^Dic/i, 'Dic en col AE']
+  ];
+  for(const [col, regex, label] of checks){
+    const val = String(header[col] || '').trim();
+    if(!regex.test(val)) throw new Error(`Cabecera PMP_2026 inválida — se esperaba "${label}", se encontró "${val || '(vacío)'}".`);
+  }
+}
+function validarCabeceraReg(rows){
+  if(!rows || rows.length < REG_DATA_START_ROW + 1){
+    console.warn('Hoja Registro con pocas filas.'); return false;
+  }
+  return true;
+}
+
+function parsePMP(rows){
+  validarCabeceraPMP(rows);
+  const equipos = [];
+  let warnings = 0, slots = 0;
+  for(let i = PMP_DATA_START_ROW; i < rows.length; i++){
+    const row = rows[i];
+    if(!row || row.length === 0) continue;
+    const id = row[PMP_COL_MAP['ID']];
+    if(id == null || String(id).trim() === '') continue;
+    const equipo = { isHeader:false, _rowIdx:i, isSlot: esSlotPMP(row) };
+    for(const [campo, col] of Object.entries(PMP_COL_MAP)){
+      const v = row[col];
+      equipo[campo] = v != null ? String(v).trim() : '';
+    }
+    if(equipo.isSlot){
+      if(equipo['N° Inventario'] === '0') equipo['N° Inventario'] = '';
+      if(equipo['Serie'] === '0') equipo['Serie'] = '';
+      slots++;
+    }
+    for(const [mes, col] of Object.entries(PMP_MESES_COLS)){
+      const raw = row[col];
+      const norm = normalizarP(raw);
+      if(norm === null){
+        console.warn(`[PMP] fila ${i+1} ${mes}: inválido "${raw}"`); warnings++;
+        equipo[mes] = '';
+      } else equipo[mes] = norm;
+    }
+    equipo.family = equipo.isSlot ? 'Slots disponibles' : getFamiliaDeEquipo(equipo['Equipo']);
+    equipos.push(equipo);
+  }
+  return { equipos, warnings, slots };
+}
+
+function parseRegistro(rows){
+  if(!rows) return { registros:[], warnings:0 };
+  validarCabeceraReg(rows);
+  const registros = [];
+  let warnings = 0;
+  for(let i = REG_DATA_START_ROW; i < rows.length; i++){
+    const row = rows[i];
+    if(!row || row.length === 0) continue;
+    const id = row[REG_COL_MAP['ID']];
+    if(id == null || String(id).trim() === '') continue;
+    const reg = { isHeader:false, _rowIdx:i };
+    for(const [campo, col] of Object.entries(REG_COL_MAP)){
+      const v = row[col];
+      reg[campo] = v != null ? String(v).trim() : '';
+    }
+    if(reg['N° Inventario'] === '0') reg['N° Inventario'] = '';
+    if(reg['Serie'] === '0') reg['Serie'] = '';
+    for(const [mes, cols] of Object.entries(REG_MESES_COLS)){
+      const rawP = row[cols.P], rawR = row[cols.R];
+      const np = normalizarP(rawP), nr = normalizarR(rawR);
+      if(np === null){ console.warn(`[Reg] ${i+1} ${mes}_P inválido "${rawP}"`); warnings++; reg[mes+'_P'] = ''; }
+      else reg[mes+'_P'] = np;
+      if(nr === null){ console.warn(`[Reg] ${i+1} ${mes}_R inválido "${rawR}"`); warnings++; reg[mes+'_R'] = ''; }
+      else reg[mes+'_R'] = nr;
+    }
+    reg.family = getFamiliaDeEquipo(reg['Equipo']);
+    registros.push(reg);
+  }
+  return { registros, warnings };
+}
+
+async function cargarArchivoXLSM(file){
+  if(!file) return;
+  if(state.events.length > 0 || state.pendientes.length > 0){
+    const elegir = await mostrarModalChoice('Datos de usuario presentes',
+      `Tienes ${state.events.length} eventos y ${state.pendientes.length} pendientes.\n\n¿Qué quieres hacer?`,
+      [
+        { value:'mantener', label:'Mantener mis datos (recomendado)' },
+        { value:'todo', label:'Reemplazar todo' },
+        { value:'cancelar', label:'Cancelar', cancel:true }
+      ]);
+    if(elegir === 'cancelar' || !elegir) return;
+    if(elegir === 'todo'){
+      state.events = []; state.pendientes = []; state.asignacionesMensuales = {};
+      try { await dbClearAttachments(); } catch(e){}
+    }
+  }
+
+  state.fileName = file.name;
+  $('#status').textContent = `Leyendo ${file.name}…`;
+  let buf, wb;
+  try {
+    buf = await file.arrayBuffer();
+    wb = XLSX.read(buf, { type:'array', cellStyles:false });
+  } catch(err){
+    mostrarModalError('No se pudo abrir el archivo', err.message, err.stack);
+    return;
+  }
+
+  const pmpSheetName = wb.SheetNames.find(n => /^PMP[_ -]?2026/i.test(n)) || wb.SheetNames[0];
+  const regSheetName = wb.SheetNames.find(n => /^Registro[_ -]?MP[_ -]?2026/i.test(n)) || wb.SheetNames.find(n => /^Registro/i.test(n));
+
+  let pmpResult;
+  try {
+    const pmpRows = XLSX.utils.sheet_to_json(wb.Sheets[pmpSheetName], { header:1, defval:'', raw:false });
+    pmpResult = parsePMP(pmpRows);
+  } catch(err){
+    mostrarModalError('Error parseando PMP_2026', err.message, err.stack);
+    return;
+  }
+
+  let regResult = { registros:[], warnings:0 };
+  if(regSheetName){
+    try {
+      const regRows = XLSX.utils.sheet_to_json(wb.Sheets[regSheetName], { header:1, defval:'', raw:false });
+      regResult = parseRegistro(regRows);
+    } catch(err){
+      mostrarModalError('Error parseando Registro', err.message, err.stack);
+    }
+  } else {
+    toast('No se encontró hoja Registro. Se generará espejo.', 'warn');
+  }
+
+  const pmpById = new Map();
+  pmpResult.equipos.forEach(e => pmpById.set(String(e['ID']), e));
+  const regById = new Map();
+  let huerfanas = 0;
+  regResult.registros.forEach(r => {
+    const key = String(r['ID']);
+    if(pmpById.has(key)){
+      r.isSlot = pmpById.get(key).isSlot;
+      r.family = pmpById.get(key).family;
+      regById.set(key, r);
+    } else { huerfanas++; console.warn(`[Vinc] Reg ID="${key}" sin PMP`); }
+  });
+  let espejos = 0;
+  pmpResult.equipos.forEach(eq => {
+    const key = String(eq['ID']);
+    if(!regById.has(key)){
+      const e = { isHeader:false, isSlot:eq.isSlot, family:eq.family };
+      for(const c of Object.keys(PMP_COL_MAP)) e[c] = eq[c];
+      for(const m of Object.keys(PMP_MESES_COLS)){ e[m+'_P'] = eq[m]||''; e[m+'_R'] = ''; }
+      regById.set(key, e); espejos++;
+    }
+  });
+  const registroOrdenado = pmpResult.equipos.map(eq => regById.get(String(eq['ID'])));
+
+  state.pmp = pmpResult.equipos;
+  state.registro = registroOrdenado;
+  state.fileLoadedAt = new Date().toISOString();
+
+  const totalW = pmpResult.warnings + regResult.warnings;
+  console.info(`[SGMP] cargado ${file.name}: ${state.pmp.length} equipos (${pmpResult.slots} slots) · ${espejos} espejos · ${huerfanas} huérfanas · ${totalW} warnings`);
+
+  populateSelectors();
+  renderAll();
+  scheduleAutosave();
+
+  const det = [];
+  if(pmpResult.slots > 0) det.push(`${pmpResult.slots} slots`);
+  if(espejos > 0) det.push(`${espejos} registros creados`);
+  if(totalW > 0) det.push(`${totalW} valores ignorados`);
+  $('#status').textContent = `${file.name} · ${state.pmp.length} equipos`;
+  toast(`Archivo cargado: ${state.pmp.length} equipos${det.length ? ' · ' + det.join(' · ') : ''}`, 'ok');
+}
+
+// ===== Filtros tipo Excel =====
+let _popoverActivo = null;
+function cerrarPopoverActivo(){
+  if(_popoverActivo){ _popoverActivo.remove(); _popoverActivo = null; }
+}
+function clickFueraHandler(e){
+  if(_popoverActivo && !_popoverActivo.contains(e.target)){
+    cerrarPopoverActivo();
+  }
+}
+
+function obtenerRowsDeTabla(tabla){
+  if(tabla === 'pmp') return state.pmp;
+  if(tabla === 'registro') return state.registro;
+  if(tabla === 'plantilla') return state._plantillaData;
+  return [];
+}
+
+function attachExcelFilter(th, opts){
+  th.classList.add('th-with-filter');
+  const quick = el('input', { type:'text', class:'th-quick-filter', placeholder:'🔍' });
+  quick.addEventListener('click', e => e.stopPropagation());
+  quick.addEventListener('input', debounce(() => {
+    const k = opts.tabla;
+    state._excelFilters[k][opts.columna] = state._excelFilters[k][opts.columna] || {};
+    state._excelFilters[k][opts.columna].quickText = quick.value.toLowerCase();
+    opts.onChange();
+  }, 150));
+  const btn = el('button', { class:'th-filter-btn', type:'button' }, '▾');
+  btn.addEventListener('click', e => { e.stopPropagation(); abrirPopoverFiltro(th, opts); });
+  th.appendChild(quick);
+  th.appendChild(btn);
+  actualizarIndicadorTH(th, opts);
+}
+
+function actualizarIndicadorTH(th, opts){
+  const btn = th.querySelector('.th-filter-btn');
+  if(!btn) return;
+  const f = state._excelFilters[opts.tabla][opts.columna];
+  const active = f && (f.selectedValues || f.quickText);
+  btn.classList.toggle('active', !!active);
+}
+
+function abrirPopoverFiltro(th, opts){
+  cerrarPopoverActivo();
+  const rows = obtenerRowsDeTabla(opts.tabla);
+  const valoresMap = new Map();
+  rows.forEach(row => {
+    if(row.isHeader) return;
+    const v = opts.getValorFn(row) || '';
+    valoresMap.set(v, (valoresMap.get(v) || 0) + 1);
+  });
+  const currentFilter = state._excelFilters[opts.tabla][opts.columna] || {};
+  const selected = currentFilter.selectedValues || null;
+
+  const pop = el('div', { class:'excel-popover' });
+  const rect = th.getBoundingClientRect();
+  pop.style.left = Math.min(rect.left, window.innerWidth - 300) + 'px';
+  pop.style.top = (rect.bottom + 4) + 'px';
+
+  const orderRow = el('div', { class:'pop-order' });
+  const bAsc = el('button', { type:'button' }, '↑ A→Z');
+  bAsc.addEventListener('click', () => { aplicarOrden(opts.tabla, opts.columna, 'asc', opts.getValorFn); cerrarPopoverActivo(); });
+  const bDesc = el('button', { type:'button' }, '↓ Z→A');
+  bDesc.addEventListener('click', () => { aplicarOrden(opts.tabla, opts.columna, 'desc', opts.getValorFn); cerrarPopoverActivo(); });
+  orderRow.appendChild(bAsc); orderRow.appendChild(bDesc);
+  pop.appendChild(orderRow);
+  pop.appendChild(el('hr'));
+
+  const search = el('input', { type:'text', placeholder:'Buscar valor...', class:'pop-search' });
+  pop.appendChild(search);
+
+  const quickRow = el('div', { class:'pop-quick' });
+  const bAll = el('button', { type:'button' }, '(Todo)');
+  const bClr = el('button', { type:'button' }, '(Limpiar)');
+  quickRow.appendChild(bAll); quickRow.appendChild(bClr);
+  pop.appendChild(quickRow);
+
+  const lista = el('div', { class:'pop-list' });
+  pop.appendChild(lista);
+
+  const valoresOrdenados = [...valoresMap.entries()].sort((a,b) => {
+    if(a[0] === '' && b[0] !== '') return 1;
+    if(a[0] !== '' && b[0] === '') return -1;
+    return String(a[0]).localeCompare(String(b[0]));
+  });
+  valoresOrdenados.forEach(([val, count]) => {
+    const checked = selected ? selected.has(val) : true;
+    const lbl = val === '' ? '(Vacíos)' : val;
+    const item = el('label', { class:'pop-item' });
+    const cb = el('input', { type:'checkbox', value:val });
+    if(checked) cb.checked = true;
+    item.appendChild(cb);
+    item.appendChild(el('span', {}, `${lbl} (${count})`));
+    lista.appendChild(item);
+  });
+
+  search.addEventListener('input', () => {
+    const q = search.value.toLowerCase();
+    [...lista.children].forEach(it => {
+      it.style.display = it.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+  bAll.addEventListener('click', () => { [...lista.querySelectorAll('input')].forEach(cb => cb.checked = true); });
+  bClr.addEventListener('click', () => { [...lista.querySelectorAll('input')].forEach(cb => cb.checked = false); });
+
+  const footer = el('div', { class:'pop-footer' });
+  const bCancel = el('button', { type:'button' }, 'Cancelar');
+  bCancel.addEventListener('click', cerrarPopoverActivo);
+  const bOk = el('button', { type:'button', class:'primary' }, 'Aceptar');
+  bOk.addEventListener('click', () => {
+    const marcados = [...lista.querySelectorAll('input:checked')].map(cb => cb.value);
+    const todos = lista.querySelectorAll('input').length;
+    const sel = marcados.length === todos ? null : new Set(marcados);
+    state._excelFilters[opts.tabla][opts.columna] = state._excelFilters[opts.tabla][opts.columna] || {};
+    state._excelFilters[opts.tabla][opts.columna].selectedValues = sel;
+    opts.onChange();
+    actualizarIndicadorTH(th, opts);
+    cerrarPopoverActivo();
+  });
+  footer.appendChild(bCancel); footer.appendChild(bOk);
+  pop.appendChild(footer);
+
+  document.body.appendChild(pop);
+  _popoverActivo = pop;
+  setTimeout(() => document.addEventListener('click', clickFueraHandler, { once:true }), 0);
+}
+
+function aplicarOrden(tabla, columna, dir, getValorFn){
+  state._sortPersonalizado[tabla] = true;
+  state._sortColumn[tabla] = { columna, getValorFn };
+  state._sortDir[tabla] = dir;
+  if(tabla === 'pmp'){ $('#pmp-reset-sort').style.display = ''; renderPMP(); }
+  if(tabla === 'registro'){ $('#reg-reset-sort').style.display = ''; renderRegistro(); }
+  if(tabla === 'plantilla') renderPlantilla();
+}
+function restaurarOrdenOriginal(tabla){
+  state._sortPersonalizado[tabla] = false;
+  state._sortColumn[tabla] = null;
+  state._sortDir[tabla] = null;
+  if(tabla === 'pmp'){ $('#pmp-reset-sort').style.display = 'none'; renderPMP(); }
+  if(tabla === 'registro'){ $('#reg-reset-sort').style.display = 'none'; renderRegistro(); }
+  if(tabla === 'plantilla') renderPlantilla();
+}
+
+function aplicarFiltrosExcel(rows, tabla, columnasDef){
+  const filters = state._excelFilters[tabla] || {};
+  return rows.filter(row => {
+    if(row.isHeader) return false;
+    for(const col in filters){
+      const f = filters[col];
+      if(!f) continue;
+      const def = columnasDef[col];
+      if(!def) continue;
+      const val = String(def.getValorFn(row) || '');
+      if(f.quickText && !val.toLowerCase().includes(f.quickText)) return false;
+      if(f.selectedValues && !f.selectedValues.has(val)) return false;
+    }
+    return true;
+  });
+}
+
+// ===== Renderers =====
+function renderAll(){
+  populateSelectors();
+  switch(state._activeView){
+    case 'dashboard': renderDashboard(); break;
+    case 'pmp': renderPMP(); break;
+    case 'registro': renderRegistro(); break;
+    case 'plantilla': renderPlantilla(); break;
+    case 'pendientes': renderPendientes(); break;
+    case 'eventos': renderEventos(); break;
+  }
+}
+
+function populateSelectors(){
+  // Mes selectors
+  const mesSelectors = ['#dash-mes','#pmp-mes','#reg-mes-filter','#plantilla-mes'];
+  mesSelectors.forEach(sel => {
+    const e = $(sel);
+    if(!e) return;
+    const cur = e.value;
+    e.innerHTML = '';
+    if(sel !== '#dash-mes' && sel !== '#plantilla-mes') e.appendChild(el('option', { value:'' }, 'Mes...'));
+    MESES.forEach(m => e.appendChild(el('option', { value:m }, m)));
+    if(cur) e.value = cur;
+    else if(sel === '#dash-mes' || sel === '#plantilla-mes') e.value = mesActualNombre();
+  });
+
+  // Equipos PMP
+  const eqSel = $('#pmp-equipo');
+  if(eqSel){
+    const cur = eqSel.value;
+    eqSel.innerHTML = '<option value="">— Todos los equipos —</option>';
+    const porFam = {};
+    state.pmp.forEach(e => {
+      if(e.isHeader) return;
+      const f = e.family || 'Otros';
+      (porFam[f] = porFam[f] || []).push(e);
+    });
+    FAMILIAS.forEach(f => {
+      if(!porFam[f]) return;
+      const og = el('optgroup', { label:f });
+      porFam[f].forEach(e => {
+        const lbl = `[${e['ID']}] ${e['N° Inventario']||'(slot)'} — ${e['Equipo']||''}`;
+        og.appendChild(el('option', { value:e['ID'] }, lbl));
+      });
+      eqSel.appendChild(og);
+    });
+    if(cur) eqSel.value = cur;
+  }
+  // Equipos Registro
+  const eqSel2 = $('#reg-equipo');
+  if(eqSel2){
+    const cur = eqSel2.value;
+    eqSel2.innerHTML = '<option value="">— Todos —</option>';
+    state.pmp.forEach(e => {
+      if(e.isHeader) return;
+      eqSel2.appendChild(el('option', { value:e['ID'] }, `[${e['ID']}] ${e['N° Inventario']||'(slot)'}`));
+    });
+    if(cur) eqSel2.value = cur;
+  }
+
+  // Estados
+  const estSel = $('#pmp-estado');
+  if(estSel){
+    const cur = estSel.value;
+    estSel.innerHTML = '<option value="">Estado...</option>';
+    ESTADOS_EQUIPO.forEach(s => estSel.appendChild(el('option', { value:s }, s)));
+    if(cur) estSel.value = cur;
+  }
+  const estNuevo = $('#modal-estado-nuevo');
+  if(estNuevo && !estNuevo.options.length){
+    ESTADOS_EQUIPO.forEach(s => estNuevo.appendChild(el('option', { value:s }, s)));
+  }
+
+  // Responsables
+  ['#pend-resp','#pend-fil-resp'].forEach(sel => {
+    const e = $(sel);
+    if(!e || e.dataset.filled) return;
+    if(sel === '#pend-fil-resp') e.appendChild(el('option', { value:'' }, '— Responsable —'));
+    RESPONSABLES.forEach(r => e.appendChild(el('option', { value:r }, r)));
+    e.dataset.filled = '1';
+  });
+
+  // Tipos pendiente filter
+  const tipoFil = $('#pend-fil-tipo');
+  if(tipoFil && !tipoFil.dataset.filled){
+    TIPOS_PEND.forEach(t => tipoFil.appendChild(el('option', { value:t }, t)));
+    tipoFil.dataset.filled = '1';
+  }
+  const evFilTipo = $('#ev-fil-tipo');
+  if(evFilTipo && !evFilTipo.dataset.filled){
+    ['Mantención Preventiva','Envío a Servicio Técnico','Solicitud de Trabajo','Recepción','Reparación']
+      .forEach(t => evFilTipo.appendChild(el('option', { value:t }, t)));
+    evFilTipo.dataset.filled = '1';
+  }
+
+  actualizarDatalistBusquedaEquipo();
+}
+
+// ----- Dashboard -----
+function renderDashboard(){
+  const mes = $('#dash-mes').value || mesActualNombre();
+  $('#dash-mes').value = mes;
+  $('#dash-updated').textContent = `Actualizado: ${new Date().toLocaleTimeString('es-CL')}`;
+  const stats = calcularDashboard(mes);
+  const kpiData = [
+    { key:'programado', label:'Programadas', value:stats.programado, color:'' },
+    { key:'ejecutadas', label:'Ejecutadas', value:stats.ejecutadas, color:'ok' },
+    { key:'reprogramadas', label:'Reprogramadas', value:stats.reprogramadas, color:'info' },
+    { key:'fs', label:'Fuera servicio', value:stats.fs, color:'danger' },
+    { key:'baja', label:'Baja', value:stats.baja, color:'' },
+    { key:'nu', label:'No ubicables', value:stats.nu, color:'warn' },
+    { key:'no_registradas', label:'No registradas', value:stats.no_registradas, color:'warn' }
+  ];
+  const grid = $('#dash-kpis');
+  grid.innerHTML = '';
+  const total = stats.programado || 1;
+  kpiData.forEach(k => {
+    const card = el('div', { class:`kpi-card ${k.color}`, dataset:{ cat:k.key } });
+    card.appendChild(el('div', { class:'kpi-label' }, k.label));
+    card.appendChild(el('div', { class:'kpi-value' }, k.value));
+    const pct = k.key !== 'programado' ? ` ${(k.value/total*100).toFixed(1)}%` : '';
+    if(pct) card.appendChild(el('div', { class:'kpi-sub' }, pct.trim()));
+    card.addEventListener('click', () => navegarRegistroDesdeDashboard(k.key));
+    grid.appendChild(card);
+  });
+
+  // Sanity check
+  const suma = stats.ejecutadas + stats.reprogramadas + stats.fs + stats.baja + stats.nu + stats.no_registradas;
+  const sanity = $('#dash-sanity');
+  if(stats.programado === suma){
+    sanity.className = 'sanity-check ok';
+    sanity.textContent = `✓ ${stats.programado} = ${stats.ejecutadas} + ${stats.reprogramadas} + ${stats.fs} + ${stats.baja} + ${stats.nu} + ${stats.no_registradas}`;
+  } else {
+    sanity.className = 'sanity-check fail';
+    sanity.textContent = `⚠ ${stats.programado} ≠ ${suma} (diferencia ${stats.programado - suma})`;
+  }
+
+  // Familia breakdown
+  const fams = Object.keys(stats.porFamilia);
+  const cont = $('#dash-fam');
+  cont.innerHTML = '';
+  if(!fams.length){
+    cont.appendChild(el('div', { class:'empty-state' }, 'Sin datos para este mes.'));
+    return;
+  }
+  const tbl = el('table');
+  const thead = el('thead');
+  const tr = el('tr');
+  ['Familia','Prog','Ejec','Reprog','FS','Baja','NU','No reg','% cump'].forEach(h => tr.appendChild(el('th', {}, h)));
+  thead.appendChild(tr);
+  tbl.appendChild(thead);
+  const tbody = el('tbody');
+  let totSum = { programado:0, ejecutadas:0, reprogramadas:0, fs:0, baja:0, nu:0, no_registradas:0 };
+  FAMILIAS.forEach(fam => {
+    if(!stats.porFamilia[fam]) return;
+    const s = stats.porFamilia[fam];
+    Object.keys(totSum).forEach(k => totSum[k] += s[k]);
+    const pct = s.programado ? (s.ejecutadas/s.programado*100).toFixed(1) + '%' : '—';
+    const row = el('tr');
+    row.appendChild(el('td', {}, fam));
+    ['programado','ejecutadas','reprogramadas','fs','baja','nu','no_registradas'].forEach(k => {
+      const td = el('td', { class:'mono right' }, String(s[k]));
+      td.addEventListener('click', () => navegarRegistroDesdeDashboard(k, fam));
+      row.appendChild(td);
+    });
+    row.appendChild(el('td', { class:'mono right' }, pct));
+    tbody.appendChild(row);
+  });
+  const totalPct = totSum.programado ? (totSum.ejecutadas/totSum.programado*100).toFixed(1) + '%' : '—';
+  const totRow = el('tr');
+  totRow.appendChild(el('td', {}, 'TOTAL'));
+  ['programado','ejecutadas','reprogramadas','fs','baja','nu','no_registradas'].forEach(k => {
+    totRow.appendChild(el('td', { class:'mono right' }, String(totSum[k])));
+  });
+  totRow.appendChild(el('td', { class:'mono right' }, totalPct));
+  tbody.appendChild(totRow);
+  tbl.appendChild(tbody);
+  cont.appendChild(tbl);
+}
+
+function navegarRegistroDesdeDashboard(categoria, familia){
+  const mes = $('#dash-mes').value;
+  if(!mes){ toast('Selecciona un mes', 'error'); return; }
+  const PRESET_MAP = {
+    programado:{ campo:'P', valores:['X','R','RA'] },
+    ejecutadas:{ campo:'R', valores:['Si','Si-RA'] },
+    reprogramadas:{ campo:'R', valores:['C1','C2','C3','C4','C5','C6','C7','C8'] },
+    fs:{ campo:'R', valores:['FS'] },
+    baja:{ campo:'R', valores:['Baja'] },
+    nu:{ campo:'R', valores:['NU'] },
+    no_registradas:{ campo:'R', valores:['__VACIO__'] }
+  };
+  state._registroFilterPreset = {
+    mes, categoria,
+    campo: PRESET_MAP[categoria].campo,
+    valores: PRESET_MAP[categoria].valores,
+    familia: familia || null
+  };
+  activarVista('registro', { fromPreset:true });
+}
+
+// ----- PMP view -----
+function pmpColumnasDef(){
+  return {
+    'ID':{ getValorFn:r => r['ID'] },
+    'N° Carpeta':{ getValorFn:r => r['N° Carpeta'] },
+    'N° Inventario':{ getValorFn:r => r['N° Inventario'] },
+    'Equipo':{ getValorFn:r => r['Equipo'] },
+    'Servicio':{ getValorFn:r => r['Servicio'] },
+    'Ubicación':{ getValorFn:r => r['Ubicación'] },
+    'Marca':{ getValorFn:r => r['Marca'] },
+    'Modelo':{ getValorFn:r => r['Modelo'] },
+    'Frecuencia MP':{ getValorFn:r => r['Frecuencia MP'] },
+    'Estado':{ getValorFn:r => getEstadoEquipo(r['ID']) },
+    ...Object.fromEntries(MESES.map(m => [m, { getValorFn:r => r[m] || '' }]))
+  };
+}
+
+function renderPMP(){
+  const table = $('#pmp-table');
+  table.innerHTML = '';
+  const colsDef = pmpColumnasDef();
+  const colKeys = Object.keys(colsDef);
+
+  // Header
+  const thead = el('thead');
+  const trh = el('tr');
+  colKeys.forEach(k => {
+    const th = el('th', {}, k);
+    trh.appendChild(th);
+    attachExcelFilter(th, {
+      tabla:'pmp', columna:k, getValorFn:colsDef[k].getValorFn, onChange:renderPMP
+    });
+  });
+  thead.appendChild(trh);
+  table.appendChild(thead);
+
+  // Filtros globales
+  const search = ($('#pmp-search').value || '').toLowerCase();
+  const equipoFil = $('#pmp-equipo').value;
+  const mesFil = $('#pmp-mes').value;
+  const codFil = $('#pmp-codigo').value;
+  const estFil = $('#pmp-estado').value;
+
+  let rows = state.pmp.filter(r => !r.isHeader);
+  if(search){
+    rows = rows.filter(r =>
+      Object.values(r).some(v => String(v||'').toLowerCase().includes(search))
+    );
+  }
+  if(equipoFil) rows = rows.filter(r => String(r['ID']) === equipoFil);
+  if(mesFil && codFil) rows = rows.filter(r => r[mesFil] === codFil);
+  else if(mesFil) rows = rows.filter(r => CODIGOS_P.has(r[mesFil]));
+  else if(codFil) rows = rows.filter(r => MESES.some(m => r[m] === codFil));
+  if(estFil) rows = rows.filter(r => getEstadoEquipo(r['ID']) === estFil);
+
+  rows = aplicarFiltrosExcel(rows, 'pmp', colsDef);
+
+  // Sort
+  if(state._sortPersonalizado.pmp && state._sortColumn.pmp){
+    const { getValorFn } = state._sortColumn.pmp;
+    const dir = state._sortDir.pmp;
+    rows = rows.slice().sort((a,b) => {
+      const va = String(getValorFn(a) || '');
+      const vb = String(getValorFn(b) || '');
+      const cmp = va.localeCompare(vb, 'es', { numeric:true });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  } else {
+    rows = rows.slice().sort((a,b) => {
+      const fa = FAMILIAS.indexOf(a.family);
+      const fb = FAMILIAS.indexOf(b.family);
+      if(fa !== fb) return fa - fb;
+      return String(a['ID']).localeCompare(String(b['ID']), 'es', { numeric:true });
+    });
+  }
+
+  const tbody = el('tbody');
+  let prevFam = null;
+  rows.forEach((r, idx) => {
+    if(!state._sortPersonalizado.pmp && r.family !== prevFam){
+      const fr = el('tr', { class:'family-row' });
+      fr.appendChild(el('td', { colspan:colKeys.length }, r.family));
+      tbody.appendChild(fr);
+      prevFam = r.family;
+    }
+    const tr = el('tr');
+    if(r.isSlot) tr.classList.add('slot-row');
+
+    // base cols
+    const idCell = el('td', { class:'mono' });
+    idCell.appendChild(document.createTextNode(r['ID']));
+    if(r.isSlot){ const b = el('span',{class:'slot-badge'},'SLOT'); idCell.appendChild(b); }
+    tr.appendChild(idCell);
+
+    const baseCols = ['N° Carpeta','N° Inventario','Equipo','Servicio','Ubicación','Marca','Modelo','Frecuencia MP'];
+    baseCols.forEach(c => {
+      const v = r[c] || '';
+      const td = el('td', { class: v ? (c==='N° Inventario' ? 'mono' : '') : 'dim' });
+      td.textContent = v || (r.isSlot ? '—' : '');
+      tr.appendChild(td);
+    });
+
+    // estado
+    const estado = getEstadoEquipo(r['ID']);
+    const tdEst = el('td');
+    tdEst.innerHTML = estadoBadgeHTML(estado, !!r._estadoOverride);
+    tdEst.querySelector('.estado-cell').addEventListener('click', e => {
+      e.stopPropagation();
+      openEstadoEditor(r['ID']);
+    });
+    tr.appendChild(tdEst);
+
+    // meses
+    const realIdx = state.pmp.indexOf(r);
+    MESES.forEach(m => {
+      const code = r[m] || '';
+      const td = el('td', { class:`cell-month ${code ? 'code-' + code.toLowerCase() : ''}` });
+      td.textContent = code;
+      td.addEventListener('click', () => openCellEditor(realIdx, m));
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  if(rows.length === 0){
+    const tr = el('tr');
+    tr.appendChild(el('td', { colspan:colKeys.length, class:'empty-state' }, 'Sin equipos. Cargue el archivo XLSM.'));
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+}
+
+// ----- Registro view -----
+function regColumnasDef(){
+  return {
+    'ID':{ getValorFn:r => r['ID'] },
+    'N° Inventario':{ getValorFn:r => r['N° Inventario'] },
+    'Equipo':{ getValorFn:r => r['Equipo'] },
+    'Servicio':{ getValorFn:r => r['Servicio'] },
+    'Ubicación':{ getValorFn:r => r['Ubicación'] },
+    'Estado':{ getValorFn:r => getEstadoEquipo(r['ID']) }
+  };
+}
+
+function rClass(r){
+  if(!r) return '';
+  if(r === 'Si' || r === 'Si-RA') return 'r-si';
+  if(/^C[1-8]$/.test(r)) return 'r-causal';
+  if(r === 'FS') return 'r-fs';
+  if(r === 'Baja') return 'r-baja';
+  if(r === 'NU') return 'r-nu';
+  return '';
+}
+
+function renderRegistro(){
+  const preset = state._registroFilterPreset;
+  if(preset){
+    $('#reg-mes-filter').value = preset.mes;
+    $('#reg-preset-banner').style.display = 'flex';
+    $('#reg-preset-banner-text').textContent =
+      `Filtro: ${preset.mes} · ${CATEGORIA_LABELS[preset.categoria]}` +
+      (preset.familia ? ` · ${preset.familia}` : '');
+  } else {
+    $('#reg-preset-banner').style.display = 'none';
+  }
+
+  const table = $('#reg-table');
+  table.innerHTML = '';
+  const colsDef = regColumnasDef();
+  const baseKeys = Object.keys(colsDef);
+
+  // Doble header
+  const thead = el('thead');
+  const tr1 = el('tr');
+  baseKeys.forEach(k => tr1.appendChild(el('th', { rowspan:2 }, k)));
+  MESES.forEach(m => {
+    const th = el('th', { colspan:2, class:'center' }, m);
+    tr1.appendChild(th);
+  });
+  thead.appendChild(tr1);
+  const tr2 = el('tr');
+  MESES.forEach(m => {
+    tr2.appendChild(el('th', { class:'center' }, 'P'));
+    tr2.appendChild(el('th', { class:'center' }, 'R'));
+  });
+  thead.appendChild(tr2);
+  table.appendChild(thead);
+
+  // Reattach Excel filter on first row (skipping rowspan ones)
+  [...tr1.children].forEach((th, i) => {
+    if(i < baseKeys.length){
+      const k = baseKeys[i];
+      attachExcelFilter(th, { tabla:'registro', columna:k, getValorFn:colsDef[k].getValorFn, onChange:renderRegistro });
+    }
+  });
+
+  // Filters
+  const search = ($('#reg-search').value || '').toLowerCase();
+  const equipoFil = $('#reg-equipo').value;
+  let rows = state.registro.filter(r => !r.isHeader);
+
+  if(search){
+    rows = rows.filter(r => Object.values(r).some(v => String(v||'').toLowerCase().includes(search)));
+  }
+  if(equipoFil) rows = rows.filter(r => String(r['ID']) === equipoFil);
+
+  if(preset){
+    rows = rows.filter(r => {
+      if(preset.valores.includes('__VACIO__')){
+        const p = r[preset.mes + '_P'];
+        if(!['X','R','RA'].includes(p)) return false;
+        const v = r[preset.mes + '_R'];
+        if(v) return false;
+      } else {
+        const v = preset.campo === 'P' ? r[preset.mes + '_P'] : r[preset.mes + '_R'];
+        if(!preset.valores.includes(v)) return false;
+      }
+      if(preset.familia && r.family !== preset.familia) return false;
+      return true;
+    });
+  }
+
+  rows = aplicarFiltrosExcel(rows, 'registro', colsDef);
+
+  if(state._sortPersonalizado.registro && state._sortColumn.registro){
+    const { getValorFn } = state._sortColumn.registro;
+    const dir = state._sortDir.registro;
+    rows = rows.slice().sort((a,b) => {
+      const cmp = String(getValorFn(a)||'').localeCompare(String(getValorFn(b)||''), 'es', { numeric:true });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  } else {
+    rows = rows.slice().sort((a,b) => {
+      const fa = FAMILIAS.indexOf(a.family || 'Otros');
+      const fb = FAMILIAS.indexOf(b.family || 'Otros');
+      if(fa !== fb) return fa - fb;
+      return String(a['ID']).localeCompare(String(b['ID']), 'es', { numeric:true });
+    });
+  }
+
+  const tbody = el('tbody');
+  rows.forEach(r => {
+    const tr = el('tr');
+    if(r.isSlot) tr.classList.add('slot-row');
+    const realIdx = state.registro.indexOf(r);
+
+    // ID
+    const tdID = el('td', { class:'mono' });
+    tdID.appendChild(document.createTextNode(r['ID']));
+    if(r.isSlot){ tdID.appendChild(el('span',{class:'slot-badge'},'SLOT')); }
+    tr.appendChild(tdID);
+
+    ['N° Inventario','Equipo','Servicio','Ubicación'].forEach(c => {
+      const td = el('td', { class: c === 'N° Inventario' ? 'mono' : '' });
+      td.textContent = r[c] || (r.isSlot ? '—' : '');
+      tr.appendChild(td);
+    });
+
+    const estado = getEstadoEquipo(r['ID']);
+    const tdE = el('td');
+    tdE.innerHTML = estadoBadgeHTML(estado, !!(state.pmp.find(p => p['ID']===r['ID'])?._estadoOverride));
+    tdE.querySelector('.estado-cell').addEventListener('click', e => { e.stopPropagation(); openEstadoEditor(r['ID']); });
+    tr.appendChild(tdE);
+
+    MESES.forEach(m => {
+      const p = r[m+'_P'] || '';
+      const tdP = el('td', { class:`cell-month ${p ? 'code-' + p.toLowerCase() : ''}` });
+      tdP.textContent = p;
+      const idx = state.pmp.findIndex(pp => pp['ID'] === r['ID']);
+      if(idx >= 0) tdP.addEventListener('click', () => openCellEditor(idx, m));
+      tr.appendChild(tdP);
+
+      const rv = r[m+'_R'] || '';
+      const tdR = el('td', { class:`cell-r ${rClass(rv)}` });
+      tdR.textContent = rv;
+      tdR.addEventListener('click', () => openResultEditor(realIdx, m));
+      tr.appendChild(tdR);
+    });
+    tbody.appendChild(tr);
+  });
+  if(rows.length === 0){
+    const tr = el('tr');
+    tr.appendChild(el('td', { colspan:baseKeys.length + 24, class:'empty-state' }, 'Sin equipos.'));
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+}
+
+// ----- Plantilla -----
+function plantillaColumnasDef(){
+  const cols = ['ID','N° Carpeta','N° Inventario','Equipo','Servicio','Unidad','Ubicación','Marca','Modelo','Serie','Año de Instalación','Frecuencia MP','Estado','Programado en mes','Responsable'];
+  const def = {};
+  cols.forEach(c => {
+    def[c] = { getValorFn:r => {
+      if(c === 'Estado') return getEstadoEquipo(r['ID']);
+      if(c === 'Programado en mes') return r[state._plantillaMes] || '';
+      if(c === 'Responsable') return (state.asignacionesMensuales[state._plantillaMes]||{})[r['ID']] || '';
+      return r[c] || '';
+    }};
+  });
+  return def;
+}
+
+function generarPlantilla(){
+  const mes = $('#plantilla-mes').value;
+  if(!mes){ toast('Selecciona un mes', 'error'); return; }
+  state._plantillaMes = mes;
+
+  const equipos = state.pmp.filter(eq => {
+    if(eq.isHeader) return false;
+    const code = eq[mes];
+    if(!CODIGOS_P.has(code)) return false;
+    // Excluir si tuvo FS/Baja/NU en mes anterior
+    const regRow = state.registro.find(r => String(r['ID']) === String(eq['ID']));
+    if(regRow){
+      const idxMes = MESES.indexOf(mes);
+      for(let i = 0; i < idxMes; i++){
+        const r = regRow[MESES[i] + '_R'];
+        if(['FS','Baja','NU'].includes(r)) return false;
+      }
+    }
+    return true;
+  });
+  state._plantillaData = equipos;
+  renderPlantilla();
+  toast(`Plantilla generada · ${equipos.length} equipos`, 'ok');
+}
+
+function renderPlantilla(){
+  const table = $('#plantilla-table');
+  table.innerHTML = '';
+  if(!state._plantillaMes || !state._plantillaData.length){
+    const tr = el('tr');
+    tr.appendChild(el('td', { class:'empty-state' }, 'Selecciona un mes y haz click en "Generar".'));
+    table.appendChild(tr);
+    return;
+  }
+  const colsDef = plantillaColumnasDef();
+  const colKeys = Object.keys(colsDef);
+
+  const thead = el('thead');
+  const tr = el('tr');
+  colKeys.forEach(k => {
+    const th = el('th', {}, k);
+    tr.appendChild(th);
+    attachExcelFilter(th, { tabla:'plantilla', columna:k, getValorFn:colsDef[k].getValorFn, onChange:renderPlantilla });
+  });
+  thead.appendChild(tr);
+  table.appendChild(thead);
+
+  let rows = aplicarFiltrosExcel(state._plantillaData, 'plantilla', colsDef);
+  if(state._sortPersonalizado.plantilla && state._sortColumn.plantilla){
+    const { getValorFn } = state._sortColumn.plantilla;
+    const dir = state._sortDir.plantilla;
+    rows = rows.slice().sort((a,b) => {
+      const cmp = String(getValorFn(a)||'').localeCompare(String(getValorFn(b)||''), 'es', { numeric:true });
+      return dir === 'asc' ? cmp : -cmp;
+    });
+  } else {
+    rows = rows.slice().sort((a,b) => {
+      const fa = FAMILIAS.indexOf(a.family || 'Otros');
+      const fb = FAMILIAS.indexOf(b.family || 'Otros');
+      if(fa !== fb) return fa - fb;
+      return String(a['ID']).localeCompare(String(b['ID']), 'es', { numeric:true });
+    });
+  }
+
+  const tbody = el('tbody');
+  rows.forEach(eq => {
+    const trR = el('tr');
+    if(eq.isSlot) trR.classList.add('slot-row');
+    const idCell = el('td', { class:'mono' });
+    idCell.textContent = eq['ID'];
+    if(eq.isSlot){ idCell.appendChild(el('span',{class:'slot-badge'},'SLOT')); }
+    trR.appendChild(idCell);
+
+    ['N° Carpeta','N° Inventario','Equipo','Servicio','Unidad','Ubicación','Marca','Modelo','Serie','Año de Instalación','Frecuencia MP'].forEach(c => {
+      trR.appendChild(el('td', {}, eq[c] || (eq.isSlot ? '—' : '')));
+    });
+    const estado = getEstadoEquipo(eq['ID']);
+    const tdE = el('td');
+    tdE.innerHTML = estadoBadgeHTML(estado, !!eq._estadoOverride);
+    trR.appendChild(tdE);
+
+    trR.appendChild(el('td', { class:'mono center' }, eq[state._plantillaMes] || ''));
+
+    const sel = el('select');
+    sel.appendChild(el('option', { value:'' }, '— Asignar —'));
+    RESPONSABLES.forEach(r => sel.appendChild(el('option', { value:r }, r)));
+    sel.value = (state.asignacionesMensuales[state._plantillaMes]||{})[eq['ID']] || '';
+    sel.addEventListener('change', () => {
+      if(!state.asignacionesMensuales[state._plantillaMes]) state.asignacionesMensuales[state._plantillaMes] = {};
+      if(sel.value) state.asignacionesMensuales[state._plantillaMes][eq['ID']] = sel.value;
+      else delete state.asignacionesMensuales[state._plantillaMes][eq['ID']];
+      scheduleAutosave();
+    });
+    const tdSel = el('td');
+    tdSel.appendChild(sel);
+    trR.appendChild(tdSel);
+    tbody.appendChild(trR);
+  });
+  table.appendChild(tbody);
+}
+
+// ----- Pendientes -----
+function renderPendientes(){
+  const kpi = $('#pend-kpis');
+  kpi.innerHTML = '';
+  const items = state.pendientes;
+  const abiertos = items.filter(p => p.status !== 'Cerrado').length;
+  const vencidos = items.filter(p => p.status !== 'Cerrado' && p.due && p.due < hoy()).length;
+  const altaP = items.filter(p => p.status !== 'Cerrado' && p.prio === 'Alta').length;
+  const cerrados = items.filter(p => p.status === 'Cerrado').length;
+  [
+    { l:'Abiertos', v:abiertos, c:'info' },
+    { l:'Vencidos', v:vencidos, c:'danger' },
+    { l:'Prio. Alta', v:altaP, c:'warn' },
+    { l:'Cerrados', v:cerrados, c:'' },
+    { l:'Total', v:items.length, c:'' }
+  ].forEach(k => {
+    const c = el('div', { class:'kpi-card ' + k.c });
+    c.appendChild(el('div', { class:'kpi-label' }, k.l));
+    c.appendChild(el('div', { class:'kpi-value' }, k.v));
+    kpi.appendChild(c);
+  });
+
+  const search = ($('#pend-search').value || '').toLowerCase();
+  const fEst = $('#pend-fil-estado').value;
+  const fTipo = $('#pend-fil-tipo').value;
+  const fPrio = $('#pend-fil-prio').value;
+  const fResp = $('#pend-fil-resp').value;
+  const sortMode = $('#pend-sort').value;
+
+  let rows = items.slice();
+  if(search) rows = rows.filter(p => [p.titulo,p.equipName,p.equipInv,p.desc,p.resp].some(v => String(v||'').toLowerCase().includes(search)));
+  if(fEst) rows = rows.filter(p => p.status === fEst);
+  if(fTipo) rows = rows.filter(p => p.tipo === fTipo);
+  if(fPrio) rows = rows.filter(p => p.prio === fPrio);
+  if(fResp) rows = rows.filter(p => p.resp === fResp);
+
+  const prioOrder = { 'Alta':0, 'Media':1, 'Baja':2 };
+  rows.sort((a,b) => {
+    if((a.status === 'Cerrado') !== (b.status === 'Cerrado')){
+      return a.status === 'Cerrado' ? 1 : -1;
+    }
+    if(sortMode === 'prio') return (prioOrder[a.prio]??9) - (prioOrder[b.prio]??9);
+    if(sortMode === 'due') return (a.due || '9999').localeCompare(b.due || '9999');
+    if(sortMode === 'recent') return (b.id||0) - (a.id||0);
+    if(sortMode === 'equip') return String(a.equipName||'').localeCompare(String(b.equipName||''));
+    return 0;
+  });
+
+  const tbl = $('#pend-table');
+  tbl.innerHTML = '';
+  const thead = el('thead');
+  const tr = el('tr');
+  ['Prio','Estado','Tipo','Título / Equipo','Responsable','Creado','Límite','Acciones','Adj'].forEach(h => tr.appendChild(el('th', {}, h)));
+  thead.appendChild(tr);
+  tbl.appendChild(thead);
+
+  const tbody = el('tbody');
+  rows.forEach(p => {
+    const trR = el('tr', { dataset:{ pid:p.id } });
+    trR.style.cursor = 'pointer';
+    trR.appendChild(el('td', { class:'prio-' + p.prio }, p.prio || ''));
+    trR.appendChild(el('td', {}, p.status || ''));
+    trR.appendChild(el('td', {}, p.tipo || ''));
+    const tdT = el('td');
+    tdT.appendChild(el('div', { style:'font-weight:500' }, p.titulo || ''));
+    if(p.equipInv || p.equipName){
+      tdT.appendChild(el('div', { class:'muted mono', style:'font-size:11px;margin-top:2px' }, `${p.equipInv||'—'} · ${p.equipName||''}`));
+    }
+    trR.appendChild(tdT);
+    trR.appendChild(el('td', {}, p.resp || ''));
+    trR.appendChild(el('td', { class:'mono' }, formatDate(p.created)));
+    const dueCls = p.due && p.due < hoy() ? 'due-vencida' : (p.due && (new Date(p.due) - new Date()) < 7*86400000 ? 'due-proxima' : '');
+    trR.appendChild(el('td', { class:'mono ' + dueCls }, formatDate(p.due)));
+    trR.appendChild(el('td', { class:'center' }, String((p.actions||[]).length)));
+    trR.appendChild(el('td', { class:'center' }, String((p.attachmentIds||[]).length)));
+    trR.addEventListener('click', () => openPendEditor(p.id));
+    tbody.appendChild(trR);
+  });
+  if(!rows.length){
+    const tr = el('tr');
+    tr.appendChild(el('td', { colspan:9, class:'empty-state' }, 'Sin pendientes.'));
+    tbody.appendChild(tr);
+  }
+  tbl.appendChild(tbody);
+}
+
+// ----- Eventos -----
+function renderEventos(){
+  const list = $('#event-list');
+  list.innerHTML = '';
+  const search = ($('#ev-search').value || '').toLowerCase();
+  const fTipo = $('#ev-fil-tipo').value;
+  let rows = state.events.slice();
+  if(search) rows = rows.filter(e => [e.equipInv,e.equipName,e.ejecutor,e.obs,e.empresa,e.folio].some(v => String(v||'').toLowerCase().includes(search)));
+  if(fTipo) rows = rows.filter(e => e.type === fTipo);
+  rows.sort((a,b) => (b.date||'').localeCompare(a.date||''));
+
+  if(!rows.length){
+    list.appendChild(el('div', { class:'empty-state' }, 'Sin eventos registrados.'));
+    return;
+  }
+  const badgeMap = {
+    'Mantención Preventiva':'MP', 'Envío a Servicio Técnico':'ST',
+    'Solicitud de Trabajo':'SOL', 'Recepción':'REC', 'Reparación':'REP'
+  };
+  rows.forEach(e => {
+    const card = el('div', { class:'event-card' });
+    const badge = badgeMap[e.type] || '?';
+    card.appendChild(el('div', { class:'event-badge ' + badge }, badge));
+    card.appendChild(el('div', { class:'e-inv mono' }, e.equipInv || '—'));
+    const desc = `${e.equipName||''} · ${e.ejecutor||''}${e.resultado ? ' · ' + e.resultado : ''}${e.obs ? ' — ' + e.obs : ''}`;
+    card.appendChild(el('div', { class:'e-desc' }, desc));
+    card.appendChild(el('div', { class:'e-date mono' }, formatDate(e.date)));
+    const btnDel = el('button', { class:'e-delete', type:'button' }, '✕');
+    btnDel.addEventListener('click', () => {
+      if(!confirm('¿Eliminar este evento?')) return;
+      state.events = state.events.filter(x => x.id !== e.id);
+      scheduleAutosave();
+      renderEventos();
+    });
+    const btnEdit = el('button', { type:'button', style:'padding:2px 8px;font-size:11px;border:none;color:var(--ink-dim)' }, '✎');
+    btnEdit.addEventListener('click', () => openEventEditor(e.id));
+    card.appendChild(btnEdit);
+    card.appendChild(btnDel);
+    list.appendChild(card);
+  });
+}
+
+function activarVista(viewKey, opts={}){
+  if(viewKey === 'registro' && !opts.fromPreset){
+    state._registroFilterPreset = null;
+  }
+  $$('.nav-tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === viewKey));
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + viewKey));
+  state._activeView = viewKey;
+  switch(viewKey){
+    case 'dashboard': renderDashboard(); break;
+    case 'pmp': renderPMP(); break;
+    case 'registro': renderRegistro(); break;
+    case 'plantilla': renderPlantilla(); break;
+    case 'pendientes': renderPendientes(); break;
+    case 'eventos': renderEventos(); break;
+  }
+}
+
+// ===== Modales =====
+function abrirModal(modalId){
+  cerrarTodosLosModales();
+  const m = $('#' + modalId);
+  m.classList.add('show');
+  setTimeout(() => {
+    const first = m.querySelector('input:not([readonly]), select, textarea');
+    if(first) first.focus();
+  }, 50);
+}
+function cerrarModal(modal){
+  if(!modal) return;
+  modal.classList.remove('show');
+}
+function cerrarTodosLosModales(){
+  $$('.modal-bg.show').forEach(cerrarModal);
+}
+
+// Cell editor
+function openCellEditor(rowIdx, mes){
+  const row = state.pmp[rowIdx];
+  if(!row) return;
+  state._cellEdit = { rowIdx, mes };
+  $('#modal-cell-sub').textContent = `${row['N° Inventario'] || row['ID']} · ${row['Equipo'] || '(slot)'}`;
+  $('#modal-cell-mes').value = mes;
+  $('#modal-cell-codigo').value = row[mes] || '';
+  abrirModal('modal-cell');
+}
+function saveCellEdit(){
+  if(!state._cellEdit) return;
+  const { rowIdx, mes } = state._cellEdit;
+  const code = $('#modal-cell-codigo').value;
+  state.pmp[rowIdx][mes] = code;
+  const id = String(state.pmp[rowIdx]['ID']);
+  const reg = state.registro.find(r => String(r['ID']) === id);
+  if(reg) reg[mes + '_P'] = code;
+  cerrarTodosLosModales();
+  scheduleAutosave();
+  renderAll();
+  toast('Programación actualizada', 'ok');
+}
+
+// Result editor
+function openResultEditor(rowIdx, mes){
+  const row = state.registro[rowIdx];
+  if(!row) return;
+  state._resultEdit = { rowIdx, mes };
+  $('#modal-result-sub').textContent = `${row['N° Inventario'] || row['ID']} · ${row['Equipo'] || '(slot)'}`;
+  $('#modal-result-mes').value = mes;
+  $('#modal-result-p').value = row[mes + '_P'] || '';
+  $('#modal-result-r').value = row[mes + '_R'] || '';
+  actualizarDestinoVisibilidad();
+  abrirModal('modal-result');
+}
+function actualizarDestinoVisibilidad(){
+  const r = $('#modal-result-r').value;
+  const wrap = $('#modal-result-dest-wrap');
+  const sel = $('#modal-result-dest');
+  if(CAUSALES_REPROG_CON_FECHA.has(r)){
+    wrap.style.display = '';
+    sel.innerHTML = '<option value="">— Sin reprogramar aún —</option>';
+    const mes = state._resultEdit?.mes;
+    const idx = MESES.indexOf(mes);
+    if(idx >= 0){
+      for(let i = 1; i <= 2; i++){
+        const m = MESES[(idx + i) % 12];
+        sel.appendChild(el('option', { value:m }, m));
+      }
+    }
+  } else {
+    wrap.style.display = 'none';
+  }
+}
+function saveResultEdit(){
+  if(!state._resultEdit) return;
+  const { rowIdx, mes } = state._resultEdit;
+  const code = $('#modal-result-r').value;
+  const dest = $('#modal-result-dest').value;
+  state.registro[rowIdx][mes + '_R'] = code;
+  const id = String(state.registro[rowIdx]['ID']);
+  const pmpRow = state.pmp.find(p => String(p['ID']) === id);
+  if(CAUSALES_REPROG_CON_FECHA.has(code) && dest){
+    state.registro[rowIdx][dest + '_P'] = 'R';
+    if(pmpRow) pmpRow[dest] = 'R';
+  }
+  if(code === 'Baja'){
+    const idx = MESES.indexOf(mes);
+    for(let i = idx + 1; i < MESES.length; i++){
+      state.registro[rowIdx][MESES[i] + '_P'] = '';
+      state.registro[rowIdx][MESES[i] + '_R'] = '';
+      if(pmpRow) pmpRow[MESES[i]] = '';
+    }
+  }
+  cerrarTodosLosModales();
+  scheduleAutosave();
+  renderAll();
+  toast('Resultado registrado', 'ok');
+}
+
+// Estado editor
+function openEstadoEditor(id){
+  const row = state.pmp.find(p => String(p['ID']) === String(id));
+  if(!row) return;
+  state._estadoEditInv = id;
+  $('#modal-estado-sub').textContent = `${row['N° Inventario'] || row['ID']} · ${row['Equipo'] || '(slot)'}`;
+  const actual = getEstadoEquipo(id);
+  const isOverride = !!row._estadoOverride;
+  $('#modal-estado-actual').value = `${actual}${isOverride ? ' (override manual)' : ' (auto)'}`;
+  $('#modal-estado-nuevo').value = actual;
+  $('#modal-estado-motivo').value = row._estadoOverrideMotivo || '';
+  $('#modal-estado-quitar').style.display = isOverride ? '' : 'none';
+  abrirModal('modal-estado');
+}
+function saveEstadoEdit(){
+  const id = state._estadoEditInv;
+  const row = state.pmp.find(p => String(p['ID']) === String(id));
+  if(!row) return;
+  row._estadoOverride = $('#modal-estado-nuevo').value;
+  row._estadoOverrideMotivo = $('#modal-estado-motivo').value;
+  row._estadoOverrideFecha = hoy();
+  cerrarTodosLosModales();
+  scheduleAutosave();
+  renderAll();
+  toast('Estado actualizado', 'ok');
+}
+function quitarOverrideEstado(){
+  const id = state._estadoEditInv;
+  const row = state.pmp.find(p => String(p['ID']) === String(id));
+  if(!row) return;
+  delete row._estadoOverride;
+  delete row._estadoOverrideMotivo;
+  delete row._estadoOverrideFecha;
+  cerrarTodosLosModales();
+  scheduleAutosave();
+  renderAll();
+  toast('Override eliminado', 'ok');
+}
+
+// ===== Buscador de equipos en modales =====
+function actualizarDatalistBusquedaEquipo(){
+  ['evt-equip-datalist','pend-equip-datalist'].forEach(id => {
+    const dl = $('#' + id);
+    if(!dl) return;
+    dl.innerHTML = '';
+    state.pmp.forEach(eq => {
+      if(eq.isHeader) return;
+      if(eq['N° Inventario']){
+        const opt = el('option');
+        opt.value = eq['N° Inventario'];
+        opt.label = `${eq['Serie'] ? eq['Serie'] + ' · ' : ''}${eq['Equipo']||''}`;
+        dl.appendChild(opt);
+      }
+      if(eq['Serie'] && eq['Serie'] !== eq['N° Inventario']){
+        const opt = el('option');
+        opt.value = eq['Serie'];
+        opt.label = `Inv ${eq['N° Inventario']||'(slot)'} · ${eq['Equipo']||''}`;
+        dl.appendChild(opt);
+      }
+    });
+  });
+}
+function buscarEquipoPorInventarioOSerie(valor){
+  if(!valor) return null;
+  const v = String(valor).trim();
+  if(!v) return null;
+  return state.pmp.find(e => !e.isHeader && (e['N° Inventario'] === v || e['Serie'] === v)) || null;
+}
+function renderEquipoPreview(wrapId, equipo){
+  const wrap = $('#' + wrapId);
+  if(!equipo){ wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  if(equipo.isSlot){
+    wrap.innerHTML = `<div class="preview-header"><span class="preview-id">ID ${escapeHtml(equipo['ID'])}</span><span class="slot-badge">SLOT</span></div><div class="muted">Slot disponible — sin equipo asignado aún.</div>`;
+    return;
+  }
+  const estado = getEstadoEquipo(equipo['ID']);
+  wrap.innerHTML = `
+    <div class="preview-header">
+      <span class="preview-id">ID ${escapeHtml(equipo['ID'])}</span>
+      ${estadoBadgeHTML(estado, !!equipo._estadoOverride)}
+    </div>
+    <div class="preview-grid">
+      <div><label>N° Inventario</label><span class="mono">${escapeHtml(equipo['N° Inventario']||'—')}</span></div>
+      <div><label>Equipo</label><span>${escapeHtml(equipo['Equipo']||'—')}</span></div>
+      <div><label>Marca / Modelo</label><span>${escapeHtml([equipo['Marca'],equipo['Modelo']].filter(Boolean).join(' · ')||'—')}</span></div>
+      <div><label>Serie</label><span class="mono">${escapeHtml(equipo['Serie']||'—')}</span></div>
+      <div><label>Servicio</label><span>${escapeHtml(equipo['Servicio']||'—')}</span></div>
+      <div><label>Ubicación</label><span>${escapeHtml([equipo['Ubicación'],equipo['Unidad']].filter(Boolean).join(' — ')||'—')}</span></div>
+      <div><label>Frecuencia MP</label><span>${escapeHtml(equipo['Frecuencia MP']||'—')}</span></div>
+      <div><label>Año Instalación</label><span class="mono">${escapeHtml(equipo['Año de Instalación']||'—')}</span></div>
+    </div>`;
+}
+
+// ===== Event editor =====
+function openEventEditor(eventId){
+  const isEdit = eventId !== null && eventId !== undefined;
+  $('#modal-event-title').textContent = isEdit ? 'Editar evento' : 'Nuevo evento';
+  $('#evt-delete').style.display = isEdit ? '' : 'none';
+  state._eventEdit = isEdit ? state.events.find(e => e.id === eventId) : { id:Date.now(), date:hoy() };
+  if(!state._eventEdit) state._eventEdit = { id:Date.now(), date:hoy() };
+
+  $('#evt-equip-search').value = state._eventEdit.equipInv || '';
+  $('#evt-tipo').value = state._eventEdit.type || '';
+  if(state._eventEdit.equipInv){
+    renderEquipoPreview('evt-equip-preview', buscarEquipoPorInventarioOSerie(state._eventEdit.equipInv));
+  } else {
+    renderEquipoPreview('evt-equip-preview', null);
+  }
+  renderEventoFields(state._eventEdit.type || '');
+  abrirModal('modal-event');
+}
+
+function renderEventoFields(tipo){
+  const cont = $('#evt-dynamic-fields');
+  cont.innerHTML = '';
+  if(!tipo) return;
+  const e = state._eventEdit || {};
+  const respOptions = ['<option value="">—</option>'].concat(RESPONSABLES.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`)).join('');
+
+  let html = '';
+  if(tipo === 'Mantención Preventiva'){
+    html = `
+      <div class="row">
+        <div class="field"><label>Fecha</label><input type="date" id="evt-date" value="${escapeHtml(e.date||hoy())}"></div>
+        <div class="field"><label>Ejecutor</label><select id="evt-ejecutor">${respOptions}</select></div>
+      </div>
+      <div class="field"><label>Resultado</label>
+        <select id="evt-resultado">
+          <option value="">—</option><option>Si</option>
+          <option>C1</option><option>C2</option><option>C3</option><option>C4</option>
+          <option>C5</option><option>C6</option><option>C7</option><option>C8</option>
+          <option>FS</option><option>Baja</option><option>NU</option>
+        </select>
+      </div>
+      <div class="field"><label>Estado del equipo</label>
+        <select id="evt-estado"><option value="">—</option><option>Operativo</option><option>No operativo</option></select>
+      </div>
+      <div class="field"><label>Observación</label><textarea id="evt-obs"></textarea></div>`;
+  } else if(tipo === 'Envío a Servicio Técnico'){
+    html = `
+      <div class="row">
+        <div class="field"><label>Fecha envío</label><input type="date" id="evt-date" value="${escapeHtml(e.date||hoy())}"></div>
+        <div class="field"><label>N° envío</label><input type="text" id="evt-nenvio"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Empresa</label><input type="text" id="evt-empresa"></div>
+        <div class="field"><label>Ejecutor</label><select id="evt-ejecutor">${respOptions}</select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Estado en ST</label>
+          <select id="evt-estado">
+            <option>En diagnóstico</option><option>En reparación</option>
+            <option>En espera de repuesto</option><option>Listo para retiro</option>
+          </select>
+        </div>
+        <div class="field"><label>Folio solicitud</label><input type="text" id="evt-folio"></div>
+      </div>
+      <div class="field"><label>Comentario</label><textarea id="evt-obs"></textarea></div>`;
+  } else if(tipo === 'Solicitud de Trabajo'){
+    html = `
+      <div class="row">
+        <div class="field"><label>Fecha</label><input type="date" id="evt-date" value="${escapeHtml(e.date||hoy())}"></div>
+        <div class="field"><label>Ejecutor asignado</label><select id="evt-ejecutor">${respOptions}</select></div>
+      </div>
+      <div class="field"><label>Folio solicitud</label><input type="text" id="evt-folio"></div>
+      <div class="field"><label>Comentario</label><textarea id="evt-obs"></textarea></div>`;
+  } else if(tipo === 'Recepción'){
+    html = `
+      <div class="row">
+        <div class="field"><label>Fecha recepción</label><input type="date" id="evt-date" value="${escapeHtml(e.date||hoy())}"></div>
+        <div class="field"><label>N° envío</label><input type="text" id="evt-nenvio"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Folio guía despacho</label><input type="text" id="evt-folio"></div>
+        <div class="field"><label>Estado</label><select id="evt-estado"><option>Operativo</option><option>No operativo</option></select></div>
+      </div>
+      <div class="field"><label>Observación</label><textarea id="evt-obs"></textarea></div>`;
+  } else if(tipo === 'Reparación'){
+    html = `
+      <div class="row">
+        <div class="field"><label>Fecha</label><input type="date" id="evt-date" value="${escapeHtml(e.date||hoy())}"></div>
+        <div class="field"><label>Ejecutor</label><select id="evt-ejecutor">${respOptions}</select></div>
+      </div>
+      <div class="field"><label>Estado</label><select id="evt-estado"><option>Operativo</option><option>No operativo</option></select></div>
+      <div class="field"><label>Observación</label><textarea id="evt-obs"></textarea></div>`;
+  }
+  cont.innerHTML = html;
+  if(e.date && $('#evt-date')) $('#evt-date').value = e.date;
+  if(e.ejecutor && $('#evt-ejecutor')) $('#evt-ejecutor').value = e.ejecutor;
+  if(e.resultado && $('#evt-resultado')) $('#evt-resultado').value = e.resultado;
+  if(e.estado && $('#evt-estado')) $('#evt-estado').value = e.estado;
+  if(e.nenvio && $('#evt-nenvio')) $('#evt-nenvio').value = e.nenvio;
+  if(e.empresa && $('#evt-empresa')) $('#evt-empresa').value = e.empresa;
+  if(e.folio && $('#evt-folio')) $('#evt-folio').value = e.folio;
+  if(e.obs && $('#evt-obs')) $('#evt-obs').value = e.obs;
+}
+
+async function saveEventEdit(){
+  const equipo = buscarEquipoPorInventarioOSerie($('#evt-equip-search').value);
+  if(!equipo){ toast('Selecciona un equipo válido', 'error'); return; }
+  const tipo = $('#evt-tipo').value;
+  if(!tipo){ toast('Selecciona el tipo de evento', 'error'); return; }
+
+  const evt = state._eventEdit || { id:Date.now() };
+  evt.type = tipo;
+  evt.equipInv = equipo['N° Inventario'];
+  evt.equipName = equipo['Equipo'];
+  evt.date = $('#evt-date')?.value || hoy();
+  evt.ejecutor = $('#evt-ejecutor')?.value || '';
+  evt.resultado = $('#evt-resultado')?.value || '';
+  evt.estado = $('#evt-estado')?.value || '';
+  evt.nenvio = $('#evt-nenvio')?.value || '';
+  evt.empresa = $('#evt-empresa')?.value || '';
+  evt.folio = $('#evt-folio')?.value || '';
+  evt.obs = $('#evt-obs')?.value || '';
+
+  const idx = state.events.findIndex(x => x.id === evt.id);
+  if(idx >= 0) state.events[idx] = evt;
+  else state.events.push(evt);
+
+  if(tipo === 'Mantención Preventiva' && evt.resultado && evt.date){
+    const mes = MESES[new Date(evt.date + 'T00:00:00').getMonth()];
+    const reg = state.registro.find(r => String(r['ID']) === String(equipo['ID']));
+    if(reg) reg[mes + '_R'] = evt.resultado;
+  }
+
+  cerrarTodosLosModales();
+  scheduleAutosave();
+  renderAll();
+  toast('Evento guardado', 'ok');
+
+  if(tipo === 'Mantención Preventiva' && evt.resultado === 'Si' && evt.estado === 'No operativo'){
+    if(confirm('¿Crear un pendiente de reparación asociado?')){
+      openPendEditor(null, { equipInv:equipo['N° Inventario'], equipName:equipo['Equipo'], tipo:'Reparación' });
+    }
+  } else if(tipo === 'Envío a Servicio Técnico'){
+    if(confirm('¿Crear un pendiente de seguimiento?')){
+      openPendEditor(null, { equipInv:equipo['N° Inventario'], equipName:equipo['Equipo'], tipo:'Servicio técnico' });
+    }
+  }
+}
+
+// ===== Pendiente editor =====
+function openPendEditor(pendId, prefill){
+  const isEdit = pendId !== null && pendId !== undefined;
+  $('#modal-pend-title').textContent = isEdit ? 'Editar pendiente' : 'Nuevo pendiente';
+  $('#pend-delete').style.display = isEdit ? '' : 'none';
+
+  if(isEdit){
+    const original = state.pendientes.find(p => p.id === pendId);
+    if(!original) return;
+    state._pendEdit = JSON.parse(JSON.stringify(original));
+  } else {
+    state._pendEdit = {
+      id: Date.now(),
+      titulo:'', tipo:'Reparación', prio:'Media', equipInv:'', equipName:'',
+      resp:'', due:'', status:'Abierto', desc:'',
+      created: hoy(), actions:[], attachmentIds:[],
+      ...(prefill || {})
+    };
+  }
+  const p = state._pendEdit;
+
+  $('#pend-no-equip').checked = !p.equipInv && !p.equipName;
+  $('#pend-equip-section').style.display = $('#pend-no-equip').checked ? 'none' : '';
+  $('#pend-equip-search').value = p.equipInv || '';
+  if(p.equipInv){
+    renderEquipoPreview('pend-equip-preview', buscarEquipoPorInventarioOSerie(p.equipInv));
+  } else {
+    renderEquipoPreview('pend-equip-preview', null);
+  }
+  $('#pend-titulo').value = p.titulo || '';
+  $('#pend-tipo').value = p.tipo || 'Reparación';
+  $('#pend-prio').value = p.prio || 'Media';
+  $('#pend-resp').value = p.resp || '';
+  $('#pend-due').value = p.due || '';
+  $('#pend-status').value = p.status || 'Abierto';
+  $('#pend-created').value = formatDate(p.created);
+  $('#pend-desc').value = p.desc || '';
+  renderPendTimeline();
+  renderPendAttachments();
+  abrirModal('modal-pend');
+}
+
+function renderPendTimeline(){
+  const cont = $('#pend-timeline');
+  cont.innerHTML = '';
+  const acts = state._pendEdit?.actions || [];
+  if(!acts.length){
+    cont.appendChild(el('div', { class:'muted', style:'padding:6px 8px;font-size:11px' }, 'Sin acciones registradas.'));
+    return;
+  }
+  acts.forEach((a, i) => {
+    const item = el('div', { class:'timeline-item' });
+    item.appendChild(el('span', { class:'ti-date' }, formatDate(a.date)));
+    item.appendChild(el('span', { class:'ti-author' }, a.author || ''));
+    item.appendChild(el('span', { style:'flex:1' }, a.text || ''));
+    const del = el('button', { type:'button', style:'padding:2px 6px;font-size:10px;border:none;color:var(--ink-dim)' }, '✕');
+    del.addEventListener('click', () => {
+      state._pendEdit.actions.splice(i, 1);
+      renderPendTimeline();
+    });
+    item.appendChild(del);
+    cont.appendChild(item);
+  });
+}
+function renderPendAttachments(){
+  const cont = $('#pend-attachments');
+  cont.innerHTML = '';
+  const ids = state._pendEdit?.attachmentIds || [];
+  if(!ids.length){
+    cont.appendChild(el('div', { class:'muted', style:'font-size:11px' }, 'Sin adjuntos.'));
+    return;
+  }
+  ids.forEach(async (id) => {
+    try {
+      const att = await dbGetAttachment(id);
+      if(!att) return;
+      const item = el('div', { class:'attachment-item' });
+      const name = el('span', { class:'att-name' }, att.name);
+      name.addEventListener('click', () => descargarAdjunto(att));
+      item.appendChild(name);
+      item.appendChild(el('span', { class:'att-size' }, formatBytes(att.size)));
+      const del = el('button', { type:'button' }, '✕');
+      del.addEventListener('click', async () => {
+        if(!confirm('¿Eliminar adjunto?')) return;
+        await dbDeleteAttachment(id);
+        state._pendEdit.attachmentIds = state._pendEdit.attachmentIds.filter(x => x !== id);
+        renderPendAttachments();
+      });
+      item.appendChild(del);
+      cont.appendChild(item);
+    } catch(e){ console.warn('Adjunto no encontrado:', id); }
+  });
+}
+function formatBytes(n){
+  if(n < 1024) return n + ' B';
+  if(n < 1024*1024) return (n/1024).toFixed(1) + ' KB';
+  return (n/1024/1024).toFixed(1) + ' MB';
+}
+function descargarAdjunto(att){
+  const blob = new Blob([att.data], { type:att.type || 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = att.name; a.click();
+  URL.revokeObjectURL(url);
+}
+async function adjuntarArchivos(files){
+  if(!files || !files.length) return;
+  for(const f of files){
+    if(f.size > 5 * 1024 * 1024){
+      toast(`"${f.name}" supera 5MB`, 'error');
+      continue;
+    }
+    try {
+      const id = await dbAddAttachment(f, state._pendEdit.id);
+      state._pendEdit.attachmentIds.push(id);
+    } catch(e){
+      mostrarModalError('Error adjuntando', e.message);
+    }
+  }
+  renderPendAttachments();
+}
+
+function addPendAction(){
+  const inp = $('#pend-action-input');
+  const text = inp.value.trim();
+  if(!text) return;
+  if(!state._pendEdit.actions) state._pendEdit.actions = [];
+  state._pendEdit.actions.unshift({ date:hoy(), author:'SEC', text });
+  inp.value = '';
+  renderPendTimeline();
+}
+
+function savePendEdit(){
+  const p = state._pendEdit;
+  if(!p) return;
+  if(!$('#pend-titulo').value.trim()){ toast('El título es obligatorio', 'error'); return; }
+  p.titulo = $('#pend-titulo').value.trim();
+  p.tipo = $('#pend-tipo').value;
+  p.prio = $('#pend-prio').value;
+  p.resp = $('#pend-resp').value;
+  p.due = $('#pend-due').value;
+  p.status = $('#pend-status').value;
+  p.desc = $('#pend-desc').value;
+
+  if($('#pend-no-equip').checked){
+    p.equipInv = ''; p.equipName = '';
+  } else {
+    const equipo = buscarEquipoPorInventarioOSerie($('#pend-equip-search').value);
+    if(equipo){
+      p.equipInv = equipo['N° Inventario'];
+      p.equipName = equipo['Equipo'];
+    }
+  }
+
+  const idx = state.pendientes.findIndex(x => x.id === p.id);
+  if(idx >= 0) state.pendientes[idx] = p;
+  else state.pendientes.push(p);
+  cerrarTodosLosModales();
+  scheduleAutosave();
+  renderAll();
+  toast('Pendiente guardado', 'ok');
+}
+
+function deletePendiente(){
+  const p = state._pendEdit;
+  if(!p) return;
+  if(!confirm('¿Eliminar este pendiente?')) return;
+  (p.attachmentIds || []).forEach(id => dbDeleteAttachment(id).catch(()=>{}));
+  state.pendientes = state.pendientes.filter(x => x.id !== p.id);
+  cerrarTodosLosModales();
+  scheduleAutosave();
+  renderAll();
+  toast('Pendiente eliminado', 'ok');
+}
+
+// ===== Modales utilitarios =====
+async function mostrarModalChoice(titulo, mensaje, opciones){
+  return new Promise(resolve => {
+    $('#modal-choice-title').textContent = titulo;
+    $('#modal-choice-msg').textContent = mensaje;
+    const footer = $('#modal-choice-footer');
+    footer.innerHTML = '';
+    opciones.forEach(op => {
+      const btn = el('button', { type:'button', class: op.cancel ? '' : 'primary' }, op.label);
+      btn.addEventListener('click', () => {
+        cerrarModal($('#modal-choice'));
+        resolve(op.value);
+      });
+      footer.appendChild(btn);
+    });
+    abrirModal('modal-choice');
+  });
+}
+function mostrarModalError(titulo, mensaje, stack){
+  $('#modal-error-title').textContent = titulo;
+  $('#modal-error-msg').textContent = mensaje || '';
+  if(stack){
+    $('#modal-error-stack').textContent = stack;
+    $('#modal-error-stack-wrap').style.display = 'block';
+    $('#modal-error-stack').style.display = 'none';
+  } else {
+    $('#modal-error-stack-wrap').style.display = 'none';
+  }
+  abrirModal('modal-error');
+}
+
+// ===== Exportación XLSX =====
+function exportarXLSX(){
+  if(!state.pmp.length){ toast('No hay datos para exportar', 'error'); return; }
+  const wb = XLSX.utils.book_new();
+
+  // PMP_2026
+  const pmpHeader = [
+    'ID','N° Carpeta','N° Inventario','Equipo','Servicio','Unidad','Ubicación',
+    'Procedencia','Marca','Modelo','Serie','Año de Instalación','Vida Útil Residual',
+    'Clasificación','ENU/Baja','Frecuencia MP',
+    ...MESES,
+    'Familia','Estado actual','Override manual'
+  ];
+  const pmpData = [pmpHeader];
+  state.pmp.forEach(r => {
+    if(r.isHeader) return;
+    pmpData.push([
+      r['ID'], r['N° Carpeta'], r['N° Inventario'], r['Equipo'], r['Servicio'],
+      r['Unidad'], r['Ubicación'], r['Procedencia'], r['Marca'], r['Modelo'],
+      r['Serie'], r['Año de Instalación'], r['Vida Útil Residual'],
+      r['Clasificación'], r['ENU/Baja'], r['Frecuencia MP'],
+      ...MESES.map(m => r[m] || ''),
+      r.family,
+      getEstadoEquipo(r['ID']),
+      r._estadoOverride ? `Sí (${r._estadoOverrideFecha||''})` : ''
+    ]);
+  });
+  const wsPMP = XLSX.utils.aoa_to_sheet(pmpData);
+  XLSX.utils.book_append_sheet(wb, wsPMP, 'PMP_2026');
+
+  // Registro con doble cabecera y merges
+  const baseCols16 = ['ID','N° Carpeta','N° Inventario','Equipo','Servicio','Unidad','Ubicación',
+    'Procedencia','Marca','Modelo','Serie','Año de Instalación','Vida Útil Residual',
+    'Clasificación','ENU/Baja','Frecuencia MP'];
+  const regRow0 = [...baseCols16];
+  const regRow1 = baseCols16.map(()=> '');
+  MESES.forEach(m => { regRow0.push(m, ''); regRow1.push('P','R'); });
+  regRow0.push('Familia','Estado actual');
+  regRow1.push('','');
+  const regData = [regRow0, regRow1];
+  state.registro.forEach(r => {
+    if(r.isHeader) return;
+    const row = baseCols16.map(c => r[c] || '');
+    MESES.forEach(m => { row.push(r[m+'_P'] || '', r[m+'_R'] || ''); });
+    row.push(r.family || '', getEstadoEquipo(r['ID']));
+    regData.push(row);
+  });
+  const wsReg = XLSX.utils.aoa_to_sheet(regData);
+  const merges = [];
+  MESES.forEach((m, i) => {
+    const col = baseCols16.length + i * 2;
+    merges.push({ s:{r:0,c:col}, e:{r:0,c:col+1} });
+  });
+  wsReg['!merges'] = merges;
+  XLSX.utils.book_append_sheet(wb, wsReg, 'Registro_MP-2026');
+
+  // Eventos
+  if(state.events.length){
+    const evData = [['Fecha','Tipo','N° Inventario','Equipo','Ejecutor','Resultado','Estado','N° Envío','Empresa','Folio','Observación']];
+    state.events.forEach(e => evData.push([e.date,e.type,e.equipInv,e.equipName,e.ejecutor,e.resultado,e.estado,e.nenvio,e.empresa,e.folio,e.obs]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(evData), 'Eventos');
+  }
+  // Pendientes
+  if(state.pendientes.length){
+    const pData = [['ID','Estado','Prioridad','Tipo','Título','N° Inventario','Equipo','Responsable','Fecha creación','Fecha límite','Descripción','N° acciones','N° adjuntos','Último avance']];
+    state.pendientes.forEach(p => {
+      const ult = (p.actions && p.actions.length) ? `${p.actions[0].date} · ${p.actions[0].author}: ${p.actions[0].text}` : '';
+      pData.push([p.id,p.status,p.prio,p.tipo,p.titulo,p.equipInv,p.equipName,p.resp,p.created,p.due,p.desc,(p.actions||[]).length,(p.attachmentIds||[]).length,ult]);
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(pData), 'Pendientes');
+
+    const accs = [['Pendiente ID','Título','Equipo','Fecha acción','Autor','Acción']];
+    state.pendientes.forEach(p => (p.actions||[]).forEach(a => accs.push([p.id,p.titulo,p.equipName,a.date,a.author,a.text])));
+    if(accs.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(accs), 'Pendientes_Acciones');
+  }
+  // Asignaciones
+  const asigKeys = Object.keys(state.asignacionesMensuales || {});
+  if(asigKeys.length){
+    const aData = [['Mes','ID Equipo','N° Inventario','Equipo','Responsable']];
+    asigKeys.forEach(mes => {
+      Object.entries(state.asignacionesMensuales[mes]).forEach(([id,resp]) => {
+        const eq = state.pmp.find(e => String(e['ID']) === String(id));
+        aData.push([mes,id, eq?eq['N° Inventario']:'', eq?eq['Equipo']:'', resp]);
+      });
+    });
+    if(aData.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aData), 'Asignaciones_Mensuales');
+  }
+
+  const baseName = state.fileName ? state.fileName.replace(/\.[^.]+$/, '') : 'ProgramacionMP_2026';
+  XLSX.writeFile(wb, `${baseName}_export.xlsx`);
+  toast('Archivo exportado', 'ok');
+}
+
+// ===== Plantilla =====
+function descargarPlantilla(){
+  const mes = state._plantillaMes;
+  if(!mes){ toast('Genera la plantilla primero', 'error'); return; }
+  const rows = [[
+    'ID','N° Carpeta','N° Inventario','Equipo','Servicio','Unidad','Ubicación',
+    'Marca','Modelo','Serie','Año de Instalación','Frecuencia MP','Estado','Programado en mes','Responsable'
+  ]];
+  state._plantillaData.forEach(eq => {
+    const resp = state.asignacionesMensuales[mes]?.[eq['ID']] || '';
+    rows.push([
+      eq['ID'], eq['N° Carpeta'], eq['N° Inventario'] || (eq.isSlot ? '(slot)' : ''),
+      eq['Equipo'] || (eq.isSlot ? '— Slot disponible —' : ''),
+      eq['Servicio'], eq['Unidad'], eq['Ubicación'], eq['Marca'], eq['Modelo'],
+      eq['Serie'], eq['Año de Instalación'], eq['Frecuencia MP'],
+      getEstadoEquipo(eq['ID']), eq[mes] || '', resp
+    ]);
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [
+    {wch:5},{wch:11},{wch:13},{wch:30},{wch:22},{wch:18},{wch:22},{wch:14},
+    {wch:18},{wch:16},{wch:9},{wch:14},{wch:18},{wch:14},{wch:28}
+  ];
+  // Data validation (best-effort)
+  try {
+    ws['!dataValidation'] = [{
+      sqref: `O2:O${rows.length + 100}`,
+      type: 'list',
+      formula1: '"' + RESPONSABLES.join(',') + '"',
+      allowBlank: true,
+      showInputMessage: true,
+      promptTitle: 'Asignar responsable',
+      prompt: 'Seleccione un técnico de la lista oficial.',
+      showErrorMessage: true,
+      errorStyle: 'stop',
+      errorTitle: 'Nombre inválido',
+      error: 'Use solo los nombres exactos de la lista oficial.'
+    }];
+  } catch(e){ console.warn('Data validation no disponible:', e); }
+  XLSX.utils.book_append_sheet(wb, ws, `Plantilla_${mes}`);
+
+  // Hoja _TECNICOS siempre como respaldo
+  const wsTec = XLSX.utils.aoa_to_sheet([
+    ['Lista oficial de técnicos — no editar'],
+    [],
+    ...RESPONSABLES.map(r => [r])
+  ]);
+  wsTec['!cols'] = [{ wch:30 }];
+  XLSX.utils.book_append_sheet(wb, wsTec, '_TECNICOS');
+
+  // Meta
+  const wsMeta = XLSX.utils.aoa_to_sheet([
+    ['campo','valor'],
+    ['mes', mes],
+    ['fecha_descarga', new Date().toISOString()],
+    ['generadoPor','SGMP 2026'],
+    ['equipos_total', state._plantillaData.length]
+  ]);
+  XLSX.utils.book_append_sheet(wb, wsMeta, '_meta');
+
+  XLSX.writeFile(wb, `Plantilla_Asignacion_${mes}_2026.xlsx`);
+  const asignados = Object.keys(state.asignacionesMensuales[mes] || {}).length;
+  console.info(`[Plantilla] Generada con ${state._plantillaData.length} equipos. Data validation en O2:O${rows.length+100}. Hoja _TECNICOS respaldo.`);
+  toast(`Plantilla descargada · ${state._plantillaData.length} equipos · ${asignados} ya asignados`, 'ok');
+}
+
+async function importarPlantilla(file){
+  if(!file) return;
+  let wb;
+  try {
+    const buf = await file.arrayBuffer();
+    wb = XLSX.read(buf, { type:'array' });
+  } catch(err){
+    mostrarModalError('No se pudo abrir el archivo', err.message);
+    return;
+  }
+  const mainSheet = wb.SheetNames.find(n => /^Plantilla/i.test(n)) || wb.SheetNames[0];
+  if(!mainSheet){
+    mostrarModalError('Archivo inválido', 'No se encontró hoja Plantilla_*.');
+    return;
+  }
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[mainSheet], { header:1, defval:'', raw:false });
+
+  let mesDelArchivo = null;
+  if(wb.SheetNames.includes('_meta')){
+    const metaRows = XLSX.utils.sheet_to_json(wb.Sheets['_meta'], { header:1, defval:'' });
+    const mesEntry = metaRows.find(r => r[0] === 'mes');
+    if(mesEntry) mesDelArchivo = mesEntry[1];
+  }
+  const mesActual = $('#plantilla-mes').value;
+  let mesObjetivo = mesActual;
+  if(mesDelArchivo && mesDelArchivo !== mesActual){
+    if(!confirm(`La plantilla es del mes ${mesDelArchivo} pero estás en ${mesActual||'(ninguno)'}. ¿Aplicar al mes ${mesDelArchivo}?`)) return;
+    mesObjetivo = mesDelArchivo;
+  }
+  if(!mesObjetivo){ mostrarModalError('Sin mes destino', 'Selecciona un mes antes de importar.'); return; }
+
+  const headerRow = rows[0];
+  const idxID = headerRow.findIndex(c => /^ID$/i.test(String(c).trim()));
+  const idxResp = headerRow.findIndex(c => /^Responsable$/i.test(String(c).trim()));
+  if(idxID < 0 || idxResp < 0){
+    mostrarModalError('Estructura inválida', 'No se encontraron columnas ID y Responsable.');
+    return;
+  }
+
+  const validas = [], nombresInvalidos = [], idsNoExisten = [];
+  const respSet = new Set(RESPONSABLES);
+  for(let i = 1; i < rows.length; i++){
+    const row = rows[i];
+    const id = String(row[idxID] || '').trim();
+    const resp = String(row[idxResp] || '').trim();
+    if(!id || !resp || resp === '— Asignar —') continue;
+    if(!respSet.has(resp)){
+      const sug = RESPONSABLES.find(r => r.toLowerCase() === resp.toLowerCase()) || null;
+      nombresInvalidos.push({ id, nombre:resp, sugerencia:sug });
+      continue;
+    }
+    if(!state.pmp.some(e => !e.isHeader && String(e['ID']) === id)){
+      idsNoExisten.push({ id });
+      continue;
+    }
+    validas.push({ id, responsable:resp });
+  }
+
+  const body = $('#modal-import-body');
+  body.innerHTML = '';
+  body.appendChild(el('p', {}, `Mes destino: ${mesObjetivo}`));
+  body.appendChild(el('p', {}, `Se aplicarán ${validas.length} asignaciones válidas.`));
+  if(nombresInvalidos.length){
+    body.appendChild(el('h4', { style:'margin-top:12px;font-size:13px;color:var(--warn)' }, `${nombresInvalidos.length} nombres no oficiales:`));
+    const ul = el('ul', { style:'font-size:12px;color:var(--ink-dim);padding-left:18px' });
+    nombresInvalidos.forEach(n => {
+      ul.appendChild(el('li', {}, `"${n.nombre}" (ID ${n.id})${n.sugerencia ? ' → quizás "' + n.sugerencia + '"' : ''}`));
+    });
+    body.appendChild(ul);
+  }
+  if(idsNoExisten.length){
+    body.appendChild(el('h4', { style:'margin-top:12px;font-size:13px;color:var(--danger)' }, `${idsNoExisten.length} IDs no existen:`));
+    const ul = el('ul', { style:'font-size:12px;color:var(--ink-dim);padding-left:18px' });
+    idsNoExisten.forEach(n => ul.appendChild(el('li', {}, `ID ${n.id}`)));
+    body.appendChild(ul);
+  }
+
+  return new Promise(resolve => {
+    const btn = $('#modal-import-apply');
+    const handler = () => {
+      btn.removeEventListener('click', handler);
+      if(!state.asignacionesMensuales[mesObjetivo]) state.asignacionesMensuales[mesObjetivo] = {};
+      validas.forEach(({id, responsable}) => state.asignacionesMensuales[mesObjetivo][id] = responsable);
+      nombresInvalidos.forEach(n => console.warn(`[Importar] Nombre inválido "${n.nombre}" (ID ${n.id})`));
+      idsNoExisten.forEach(n => console.warn(`[Importar] ID ${n.id} no existe`));
+      cerrarTodosLosModales();
+      scheduleAutosave();
+      if(state._activeView === 'plantilla') renderPlantilla();
+      toast(`Importadas ${validas.length} asignaciones${nombresInvalidos.length + idsNoExisten.length > 0 ? ' · ' + (nombresInvalidos.length+idsNoExisten.length) + ' omitidas' : ''}`, 'ok');
+      resolve();
+    };
+    btn.addEventListener('click', handler);
+    abrirModal('modal-import-resumen');
+  });
+}
+
+function limpiarAsignacionesMes(){
+  const mes = state._plantillaMes || $('#plantilla-mes').value;
+  if(!mes){ toast('Selecciona un mes', 'error'); return; }
+  if(!confirm(`¿Limpiar todas las asignaciones de ${mes}?`)) return;
+  delete state.asignacionesMensuales[mes];
+  scheduleAutosave();
+  renderPlantilla();
+  toast('Asignaciones eliminadas', 'ok');
+}
+
+// ===== Google Sheets sync =====
+function configurarBotonSync(){
+  if(!EN_APPS_SCRIPT){
+    $('#btn-sync-sheets').style.display = 'none';
+    $('#btn-load-sheets').style.display = 'none';
+    $('#sync-indicator').style.display = 'none';
+  }
+}
+async function sincronizarConSheets(){
+  if(!EN_APPS_SCRIPT){ toast('Solo disponible desde Apps Script', 'error'); return; }
+  if(!state.pmp.length){ toast('No hay datos para sincronizar', 'error'); return; }
+
+  const confirmar = confirm(
+    `Sincronizar a Google Sheets:\n\n` +
+    `• ${state.pmp.length} equipos\n` +
+    `• ${state.registro.length} registros\n` +
+    `• ${state.events.length} eventos\n` +
+    `• ${state.pendientes.length} pendientes\n` +
+    `• ${Object.keys(state.asignacionesMensuales).length} meses con asignaciones\n\n` +
+    `Las hojas se REEMPLAZARÁN. ¿Continuar?`
+  );
+  if(!confirmar) return;
+
+  marcarSincronizando(true);
+  try {
+    const pmpConEstados = state.pmp.map(eq => ({ ...eq, _estadoCalculado: getEstadoEquipo(eq['ID']) }));
+    const payload = {
+      pmp: pmpConEstados, registro: state.registro,
+      eventos: state.events, pendientes: state.pendientes,
+      asignacionesMensuales: state.asignacionesMensuales
+    };
+    const resultado = await gsr('sincronizarTodo', payload);
+    if(resultado.ok){
+      const c = resultado.conteos;
+      toast(`Sincronizado ✓ ${c.pmp} equipos · ${c.eventos} eventos`, 'ok');
+      localStorage.setItem('sgmp2026_last_sync', new Date().toISOString());
+      actualizarIndicadorSync();
+    } else {
+      mostrarModalError('Error de sincronización', resultado.mensaje, resultado.stack);
+    }
+  } catch(err){
+    mostrarModalError('Falló la sincronización', err.message);
+  } finally {
+    marcarSincronizando(false);
+  }
+}
+async function cargarDesdeSheets(){
+  if(!EN_APPS_SCRIPT) return;
+  if(state.pmp.length > 0 && !confirm('¿Reemplazar los datos actuales con los de Sheets?')) return;
+  marcarSincronizando(true);
+  try {
+    const resp = await gsr('cargarTodo');
+    if(!resp.ok){ mostrarModalError('Error cargando', resp.mensaje, resp.stack); return; }
+    state.pmp = resp.datos.pmp || [];
+    state.registro = resp.datos.registro || [];
+    state.events = resp.datos.eventos || [];
+    state.pendientes = resp.datos.pendientes || [];
+    state.asignacionesMensuales = resp.datos.asignacionesMensuales || {};
+    state.fileName = '(Google Sheets)';
+    state.fileLoadedAt = resp.timestamp;
+    $('#status').textContent = `(Google Sheets) · ${state.pmp.length} equipos`;
+    populateSelectors();
+    renderAll();
+    scheduleAutosave();
+    toast(`Datos cargados desde Sheets · ${state.pmp.length} equipos`, 'ok');
+  } catch(err){
+    mostrarModalError('Falló la carga', err.message);
+  } finally {
+    marcarSincronizando(false);
+  }
+}
+function marcarSincronizando(activo){
+  const ind = $('#sync-indicator');
+  if(!ind) return;
+  if(activo){ ind.textContent = '☁ Sincronizando...'; ind.className = 'sync-indicator sync-loading'; }
+  else actualizarIndicadorSync();
+}
+function actualizarIndicadorSync(){
+  const ind = $('#sync-indicator');
+  if(!ind || !EN_APPS_SCRIPT) return;
+  const ult = localStorage.getItem('sgmp2026_last_sync');
+  if(!ult){ ind.textContent = 'Sin sincronizar'; ind.className = 'sync-indicator sync-never'; return; }
+  const min = Math.floor((Date.now() - new Date(ult).getTime()) / 60000);
+  let label, cls;
+  if(min < 5){ label = `hace ${min} min`; cls = 'sync-ok'; }
+  else if(min < 60){ label = `hace ${min} min`; cls = 'sync-neutral'; }
+  else if(min < 1440){ label = `hace ${Math.floor(min/60)} h`; cls = 'sync-warn'; }
+  else { label = `hace ${Math.floor(min/1440)} d`; cls = 'sync-warn'; }
+  ind.textContent = `Última sync: ${label}`;
+  ind.className = `sync-indicator ${cls}`;
+}
+
+// ===== Inicialización =====
+function setupNav(){
+  $$('.nav-tabs button').forEach(btn => btn.addEventListener('click', () => activarVista(btn.dataset.view)));
+}
+
+function setupHandlers(){
+  // Toolbar
+  $('#file-input').addEventListener('change', e => { if(e.target.files[0]) cargarArchivoXLSM(e.target.files[0]); e.target.value = ''; });
+  $('#btn-export').addEventListener('click', exportarXLSX);
+  $('#btn-save-session').addEventListener('click', guardarSesionManual);
+  $('#session-input').addEventListener('change', e => { if(e.target.files[0]) cargarSesionManual(e.target.files[0]); e.target.value = ''; });
+  $('#btn-new-event').addEventListener('click', () => openEventEditor(null));
+  $('#btn-new-pend').addEventListener('click', () => openPendEditor(null));
+  $('#btn-sync-sheets').addEventListener('click', sincronizarConSheets);
+  $('#btn-load-sheets').addEventListener('click', cargarDesdeSheets);
+
+  // Dashboard
+  $('#dash-mes').addEventListener('change', renderDashboard);
+
+  // PMP filters
+  ['#pmp-search','#pmp-equipo','#pmp-mes','#pmp-codigo','#pmp-estado'].forEach(s => {
+    $(s).addEventListener('input', debounce(renderPMP, 200));
+    $(s).addEventListener('change', renderPMP);
+  });
+  $('#pmp-reset-sort').addEventListener('click', () => restaurarOrdenOriginal('pmp'));
+
+  // Registro filters
+  ['#reg-search','#reg-equipo','#reg-mes-filter'].forEach(s => {
+    $(s).addEventListener('input', debounce(renderRegistro, 200));
+    $(s).addEventListener('change', renderRegistro);
+  });
+  $('#reg-reset-sort').addEventListener('click', () => restaurarOrdenOriginal('registro'));
+  $('#reg-preset-quitar').addEventListener('click', () => { state._registroFilterPreset = null; renderRegistro(); });
+
+  // Plantilla
+  $('#plantilla-generar').addEventListener('click', generarPlantilla);
+  $('#plantilla-descargar').addEventListener('click', descargarPlantilla);
+  $('#plantilla-import').addEventListener('change', e => { if(e.target.files[0]) importarPlantilla(e.target.files[0]); e.target.value = ''; });
+  $('#plantilla-limpiar').addEventListener('click', limpiarAsignacionesMes);
+
+  // Pendientes filters
+  ['#pend-search','#pend-fil-estado','#pend-fil-tipo','#pend-fil-prio','#pend-fil-resp','#pend-sort'].forEach(s => {
+    $(s).addEventListener('input', debounce(renderPendientes, 200));
+    $(s).addEventListener('change', renderPendientes);
+  });
+
+  // Eventos filters
+  ['#ev-search','#ev-fil-tipo'].forEach(s => {
+    $(s).addEventListener('input', debounce(renderEventos, 200));
+    $(s).addEventListener('change', renderEventos);
+  });
+
+  // Cell editor
+  $('#modal-cell-save').addEventListener('click', saveCellEdit);
+
+  // Result editor
+  $('#modal-result-r').addEventListener('change', actualizarDestinoVisibilidad);
+  $('#modal-result-save').addEventListener('click', saveResultEdit);
+
+  // Estado editor
+  $('#modal-estado-save').addEventListener('click', saveEstadoEdit);
+  $('#modal-estado-quitar').addEventListener('click', quitarOverrideEstado);
+
+  // Event editor
+  $('#evt-equip-search').addEventListener('input', () => {
+    const eq = buscarEquipoPorInventarioOSerie($('#evt-equip-search').value);
+    renderEquipoPreview('evt-equip-preview', eq);
+  });
+  $('#evt-tipo').addEventListener('change', e => renderEventoFields(e.target.value));
+  $('#evt-save').addEventListener('click', saveEventEdit);
+  $('#evt-delete').addEventListener('click', () => {
+    const e = state._eventEdit;
+    if(!e || !e.id) return;
+    if(!confirm('¿Eliminar este evento?')) return;
+    state.events = state.events.filter(x => x.id !== e.id);
+    cerrarTodosLosModales();
+    scheduleAutosave();
+    renderAll();
+    toast('Evento eliminado', 'ok');
+  });
+
+  // Pendiente editor
+  $('#pend-no-equip').addEventListener('change', e => {
+    $('#pend-equip-section').style.display = e.target.checked ? 'none' : '';
+  });
+  $('#pend-equip-search').addEventListener('input', () => {
+    const eq = buscarEquipoPorInventarioOSerie($('#pend-equip-search').value);
+    renderEquipoPreview('pend-equip-preview', eq);
+  });
+  $('#pend-action-add').addEventListener('click', addPendAction);
+  $('#pend-action-input').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addPendAction(); }});
+  $('#pend-file-input').addEventListener('change', e => { adjuntarArchivos(e.target.files); e.target.value = ''; });
+  $('#pend-save').addEventListener('click', savePendEdit);
+  $('#pend-delete').addEventListener('click', deletePendiente);
+
+  // Error modal toggle/copy
+  $('#modal-error-toggle').addEventListener('click', () => {
+    const stack = $('#modal-error-stack');
+    stack.style.display = stack.style.display === 'none' ? 'block' : 'none';
+  });
+  $('#modal-error-copy').addEventListener('click', () => {
+    const text = $('#modal-error-msg').textContent + '\n\n' + $('#modal-error-stack').textContent;
+    navigator.clipboard.writeText(text).then(() => toast('Copiado', 'ok')).catch(() => toast('No se pudo copiar', 'error'));
+  });
+
+  // Close handlers
+  $$('[data-close]').forEach(b => b.addEventListener('click', e => cerrarModal(e.target.closest('.modal-bg'))));
+  $$('.modal-bg').forEach(m => m.addEventListener('click', e => { if(e.target === m) cerrarModal(m); }));
+  $$('.modal-close').forEach(b => b.addEventListener('click', e => cerrarModal(e.target.closest('.modal-bg'))));
+
+  // Keyboard
+  window.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){ cerrarTodosLosModales(); cerrarPopoverActivo(); }
+  });
+
+  // Global errors
+  window.addEventListener('error', e => {
+    console.error('[SGMP] Error:', e.error || e.message);
+    mostrarModalError('Error inesperado', e.message || String(e.error), e.error?.stack);
+  });
+  window.addEventListener('unhandledrejection', e => {
+    console.error('[SGMP] Promesa rechazada:', e.reason);
+    mostrarModalError('Operación falló', String(e.reason), e.reason?.stack);
+  });
+}
+
+async function init(){
+  try {
+    await dbOpen();
+  } catch(err){
+    console.warn('[SGMP] IndexedDB no disponible:', err);
+    toast('Adjuntos no disponibles.', 'warn');
+  }
+  setupNav();
+  setupHandlers();
+  configurarBotonSync();
+  populateSelectors();
+  await tryRestoreSession();
+  renderAll();
+  actualizarIndicadorSync();
+  setInterval(actualizarIndicadorSync, 60000);
+  console.info(`[SGMP] iniciado. ${state.pmp.length} equipos cargados.`);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
