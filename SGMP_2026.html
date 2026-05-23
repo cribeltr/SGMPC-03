@@ -2896,9 +2896,34 @@ function descargarPlantilla(){
         const dec = new TextDecoder('utf-8');
         const enc = new TextEncoder();
         let xml = dec.decode(unzipped[sheetKey]);
-        // dataValidations debe ir antes de </worksheet> y después de pageMargins/sheetView/sheetData
-        // Insertar justo antes de </worksheet>
-        xml = xml.replace('</worksheet>', dvXml + '</worksheet>');
+        // dataValidations debe ir DESPUÉS de sheetData/mergeCells/conditionalFormatting
+        // y ANTES de hyperlinks/pageMargins/pageSetup/headerFooter/ignoredErrors/drawing.
+        // SheetJS suele emitir ignoredErrors al final, así que esa es la marca más común.
+        let inserted = false;
+        const beforeTags = [
+          '<hyperlinks', '<printOptions', '<pageMargins', '<pageSetup', '<headerFooter',
+          '<rowBreaks', '<colBreaks', '<ignoredErrors', '<drawing', '<legacyDrawing'
+        ];
+        let bestIdx = -1;
+        for(const tag of beforeTags){
+          const idx = xml.indexOf(tag);
+          if(idx >= 0 && (bestIdx === -1 || idx < bestIdx)) bestIdx = idx;
+        }
+        if(bestIdx >= 0){
+          xml = xml.slice(0, bestIdx) + dvXml + xml.slice(bestIdx);
+          inserted = true;
+        } else {
+          // Fallback: justo después de </sheetData>
+          const sdEnd = xml.indexOf('</sheetData>');
+          if(sdEnd >= 0){
+            const cut = sdEnd + '</sheetData>'.length;
+            xml = xml.slice(0, cut) + dvXml + xml.slice(cut);
+            inserted = true;
+          }
+        }
+        if(!inserted){
+          xml = xml.replace('</worksheet>', dvXml + '</worksheet>');
+        }
         unzipped[sheetKey] = enc.encode(xml);
         const rezipped = fflate.zipSync(unzipped);
         const blob = new Blob([rezipped], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
